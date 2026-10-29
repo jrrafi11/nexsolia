@@ -2,9 +2,15 @@
 
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
 
 export default function Preloader() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   const [progress, setProgress] = useState(0);
   const [phaseText, setPhaseText] = useState(
     "Initializing Nexsolia Local Smart Hub..."

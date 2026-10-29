@@ -646,6 +646,10 @@ function HeaderInner() {
   const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   const handleMouseEnter = () => {
     if (closeTimeout.current) clearTimeout(closeTimeout.current);
     setMegaOpen(true);
@@ -1316,6 +1320,11 @@ function HeaderInner() {
 }
 
 export default function Header() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <Suspense
       fallback={

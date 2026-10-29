@@ -105,17 +105,17 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-white text-[#071D3A]">
         <LanguageProvider>
-          <Preloader />
+          <Suspense fallback={null}>
+            <Preloader />
+          </Suspense>
           <SmoothScroll>
-            <Suspense
-              fallback={
-                <div className="whb-header whb-header_611776 whb-sticky-shadow is-inner-page min-h-[86px] w-full bg-[#071D3A]/90 border-b border-slate-800/80" />
-              }
-            >
+            <Suspense fallback={null}>
               <Header />
             </Suspense>
             <main className="flex-1 w-full">{children}</main>
-            <Footer />
+            <Suspense fallback={null}>
+              <Footer />
+            </Suspense>
           </SmoothScroll>
         </LanguageProvider>
       </body>

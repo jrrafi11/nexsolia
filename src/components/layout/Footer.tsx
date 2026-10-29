@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
 const FOOTER_I18N = {
@@ -83,6 +84,11 @@ const FOOTER_I18N = {
 };
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
   const [isOpenNow, setIsOpenNow] = useState(true);
   const { lang } = useLanguage();
   const t = FOOTER_I18N[lang];
