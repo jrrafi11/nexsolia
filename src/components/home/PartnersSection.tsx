@@ -6,30 +6,28 @@ import { useLanguage } from "@/context/LanguageContext";
 
 interface BrandItem {
   name: string;
-  svgText: string;
+  logo: string;
+  href: string;
 }
 
 const BRANDS: BrandItem[] = [
-  { name: "Google Home", svgText: "GOOGLE" },
-  { name: "Amazon Alexa", svgText: "ALEXA" },
-  { name: "Apple HomeKit", svgText: "HOMEKIT" },
-  { name: "SmartThings", svgText: "SMARTTHINGS" },
-  { name: "Zigbee 3.0", svgText: "ZIGBEE" },
-  { name: "Matter", svgText: "MATTER" },
-  { name: "Tuya Local", svgText: "tuya" },
-  { name: "Aqara", svgText: "Aqara" },
-  { name: "Sonoff", svgText: "SONOFF" },
-  { name: "KNX", svgText: "KNX" },
-  { name: "Daikin VRF", svgText: "DAIKIN" },
-  { name: "Schneider", svgText: "Schneider" },
-  { name: "Hikvision", svgText: "HIKVISION" },
-  { name: "Yale", svgText: "Yale" },
+  { name: "Google Home", logo: "/media/brands/google-home.svg", href: "/solutions" },
+  { name: "Amazon Alexa", logo: "/media/brands/amazon-alexa.svg", href: "/brand/alexa-en" },
+  { name: "Apple HomeKit", logo: "/media/brands/apple-homekit.svg", href: "/solutions" },
+  { name: "Samsung SmartThings", logo: "/media/brands/smartthings.svg", href: "/solutions" },
+  { name: "Zigbee 3.0", logo: "/media/brands/zigbee.svg", href: "/solutions" },
+  { name: "Matter", logo: "/media/brands/matter.svg", href: "/solutions" },
+  { name: "Tuya Smart", logo: "/media/brands/tuya.png", href: "/brand/tuya" },
+  { name: "Aqara", logo: "/media/brands/aqara.png", href: "/brand/aqara" },
+  { name: "Sonoff", logo: "/media/brands/sonoff.png", href: "/brand/sonoff" },
+  { name: "KNX", logo: "/media/brands/knx.svg", href: "/solutions" },
+  { name: "Daikin VRF", logo: "/media/brands/daikin.svg", href: "/solutions" },
+  { name: "Schneider Electric", logo: "/media/brands/schneider.svg", href: "/solutions" },
+  { name: "Hikvision", logo: "/media/brands/hikvision.svg", href: "/brand/hikvision" },
+  { name: "Yale", logo: "/media/brands/yale.svg", href: "/solutions" },
+  { name: "Philips Hue", logo: "/media/brands/philips-hue.png", href: "/brand/philips" },
+  { name: "EZVIZ", logo: "/media/brands/ezviz.png", href: "/brand/ezviz" },
 ];
-
-function makeBrandSvgDataUri(label: string) {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='70'><text x='50%' y='56%' font-family='Poppins,Arial,sans-serif' font-size='24' font-weight='800' letter-spacing='1' fill='#071D3A' text-anchor='middle' dominant-baseline='middle'>${label}</text></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
 
 export default function PartnersSection() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -89,13 +87,13 @@ export default function PartnersSection() {
                   <Link
                     key={`${copyIdx}-${b.name}`}
                     className="aura-brand"
-                    href="/solutions"
+                    href={b.href}
                     aria-label={b.name}
                     tabIndex={copyIdx > 0 ? -1 : undefined}
                   >
                     <img
-                      src={makeBrandSvgDataUri(b.svgText)}
-                      alt={b.name}
+                      src={b.logo}
+                      alt={`${b.name} logo`}
                       width={104}
                       height={46}
                       loading="lazy"

@@ -5,6 +5,7 @@ import {
   getAllBrands,
   getShopSidebarCategoryTree,
 } from "@/lib/catalog";
+import { getAllShopProducts } from "@/lib/db";
 
 interface BrandPageProps {
   params: Promise<{ slug: string }>;
@@ -46,7 +47,7 @@ async function BrandContent({ params }: BrandPageProps) {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug).toLowerCase();
   const allBrands = getAllBrands();
-  const allProducts = getAllProducts();
+  const allProducts = await getAllShopProducts();
   const sidebarTree = getShopSidebarCategoryTree();
 
   const matchedBrand = allBrands.find(

@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..', '..');
 
-const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/nexsolia_db';
+const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:nexsolia_db_pass_2026@127.0.0.1:5434/nexsolia_db';
 console.log(`Connecting to PostgreSQL at: ${connectionString.replace(/:(.*?)@/, ':***@')}...`);
 
 const pool = new Pool({
@@ -79,10 +79,23 @@ async function main() {
     console.log(`Seeding ${products.length} products into nexsolia_products...`);
     let count = 0;
     for (const item of products) {
-      const detail = details[item.id] || {};
-      const stockQty = Math.floor(Math.abs(Math.sin(item.id)) * 40) + 3;
-      const inStock = item.in_stock !== false && stockQty > 0;
-      const gallery = detail.gallery && detail.gallery.length > 0 ? detail.gallery : [item.primary_image].filter(Boolean);
+      const detail = details[item.slug] || details[item.id] || {};
+      const stockQty = Math.floor(Math.abs(Math.sin(item.id)) * 40) + 5;
+      const inStock = item.inStock !== undefined ? Boolean(item.inStock) : (item.in_stock !== false && stockQty > 0);
+      const primaryImage = item.primaryImage || item.primary_image || '';
+      const hoverImage = item.hoverImage || item.hover_image || primaryImage;
+      const regularPrice = Number(item.regularPrice ?? item.regular_price ?? item.price ?? 0);
+      const price = Number(item.price ?? regularPrice ?? 0);
+      const salePrice = item.salePrice !== undefined && item.salePrice !== null ? Number(item.salePrice) : (item.sale_price !== undefined && item.sale_price !== null ? Number(item.sale_price) : null);
+      const onSale = Boolean(item.onSale ?? item.on_sale ?? false);
+      const discountPercent = Number(item.discountPercent ?? item.discount_percent ?? 0);
+      const stockText = item.stockText || item.stock_text || (inStock ? 'In stock' : 'Out of stock');
+      const gallery = (detail.gallery && detail.gallery.length > 0)
+        ? detail.gallery
+        : (primaryImage ? [{ src: primaryImage, thumb: primaryImage, alt: item.name }] : []);
+      const shortDescription = detail.shortDescription || detail.short_description || `High-performance smart automation device engineered for Nexsolia smart ecosystem integration.`;
+      const description = detail.description || `<p>${item.name} delivers precision engineering, intelligent control, and seamless integration into modern smart residential and commercial spaces.</p>`;
+      const attributes = detail.attributes || (item.attrLabels ? item.attrLabels.map((l) => ({ name: 'Brand', terms: [l] })) : []);
 
       await client.query(
         `INSERT INTO nexsolia_products (
@@ -93,12 +106,25 @@ async function main() {
         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
         ON CONFLICT (slug) DO UPDATE SET
           name = EXCLUDED.name,
+          type = EXCLUDED.type,
+          sku = EXCLUDED.sku,
           price = EXCLUDED.price,
           regular_price = EXCLUDED.regular_price,
           sale_price = EXCLUDED.sale_price,
+          currency_symbol = EXCLUDED.currency_symbol,
+          on_sale = EXCLUDED.on_sale,
+          discount_percent = EXCLUDED.discount_percent,
+          in_stock = EXCLUDED.in_stock,
+          stock_count = EXCLUDED.stock_count,
+          stock_text = EXCLUDED.stock_text,
           primary_image = EXCLUDED.primary_image,
+          hover_image = EXCLUDED.hover_image,
           gallery = EXCLUDED.gallery,
+          categories = EXCLUDED.categories,
+          brands = EXCLUDED.brands,
+          short_description = EXCLUDED.short_description,
           description = EXCLUDED.description,
+          attributes = EXCLUDED.attributes,
           updated_at = NOW()`,
         [
           item.id,
@@ -107,23 +133,23 @@ async function main() {
           item.slug,
           item.type || 'simple',
           item.sku || `NEX-AURA-${item.id}`,
-          item.price || 0,
-          item.regular_price || item.price || 0,
-          item.sale_price || null,
-          '৳',
-          !!item.on_sale,
-          item.discount_percent || 0,
+          price,
+          regularPrice,
+          salePrice,
+          item.currencySymbol || '৳',
+          onSale,
+          discountPercent,
           inStock,
           stockQty,
-          inStock ? 'In stock' : 'Out of stock',
-          item.primary_image || '',
-          item.hover_image || item.primary_image || '',
+          stockText,
+          primaryImage,
+          hoverImage,
           JSON.stringify(gallery),
           JSON.stringify(item.categories || []),
           JSON.stringify(item.brands || []),
-          detail.short_description || '',
-          detail.description || '',
-          JSON.stringify(detail.attributes || []),
+          shortDescription,
+          description,
+          JSON.stringify(attributes),
         ]
       );
       count++;

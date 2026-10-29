@@ -36,6 +36,13 @@ interface Props {
   isEdit?: boolean;
 }
 
+function getImageUrlString(img: any): string {
+  if (!img) return "";
+  if (typeof img === "string") return img;
+  if (typeof img === "object") return img.src || img.thumb || img.url || "";
+  return String(img);
+}
+
 export default function ProductForm({
   initialData,
   categories,
@@ -62,9 +69,17 @@ export default function ProductForm({
   const [stockCount, setStockCount] = useState(
     initialData?.stock_count !== undefined ? String(initialData.stock_count) : "15"
   );
-  const [primaryImage, setPrimaryImage] = useState(initialData?.primary_image || "");
-  const [hoverImage, setHoverImage] = useState(initialData?.hover_image || "");
-  const [gallery, setGallery] = useState<string[]>(initialData?.gallery || []);
+  const [primaryImage, setPrimaryImage] = useState(
+    getImageUrlString(initialData?.primary_image)
+  );
+  const [hoverImage, setHoverImage] = useState(
+    getImageUrlString(initialData?.hover_image)
+  );
+  const [gallery, setGallery] = useState<string[]>(
+    Array.isArray(initialData?.gallery)
+      ? initialData.gallery.map(getImageUrlString).filter(Boolean)
+      : []
+  );
   const [newGalleryUrl, setNewGalleryUrl] = useState("");
   const [selectedCats, setSelectedCats] = useState<CategoryOption[]>(
     initialData?.categories || []
@@ -572,21 +587,25 @@ export default function ProductForm({
             </h2>
 
             <div className="grid grid-cols-3 gap-2">
-              {gallery.map((img, idx) => (
-                <div
-                  key={idx}
-                  className="relative aspect-square rounded-xl bg-slate-900 border border-slate-800 overflow-hidden group"
-                >
-                  <Image src={img} alt={`Gallery ${idx}`} fill className="object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removeGalleryImage(idx)}
-                    className="absolute top-1 right-1 p-1 rounded-full bg-rose-600 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+              {gallery.map((img, idx) => {
+                const srcUrl = getImageUrlString(img);
+                if (!srcUrl) return null;
+                return (
+                  <div
+                    key={idx}
+                    className="relative aspect-square rounded-xl bg-slate-900 border border-slate-800 overflow-hidden group"
                   >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
+                    <Image src={srcUrl} alt={`Gallery ${idx}`} fill className="object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryImage(idx)}
+                      className="absolute top-1 right-1 p-1 rounded-full bg-rose-600 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
 
               <label className="relative aspect-square border-2 border-dashed border-slate-700 hover:border-[#02A5F2] rounded-xl flex flex-col items-center justify-center cursor-pointer transition-colors">
                 <Upload className="w-5 h-5 text-slate-400 mb-1" />

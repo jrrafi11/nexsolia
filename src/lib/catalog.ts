@@ -185,7 +185,8 @@ export function getProductsForCategory(slug: string): CatalogProduct[] {
   const directMatches: CatalogProduct[] = [];
   const childOrTwinMatches: CatalogProduct[] = [];
 
-  for (const p of allProducts) {
+  const live = getLiveProducts();
+  for (const p of live) {
     const prodSlugs = p.categories.map((c) => c.slug.toLowerCase());
     if (prodSlugs.includes(clean)) {
       directMatches.push(p);

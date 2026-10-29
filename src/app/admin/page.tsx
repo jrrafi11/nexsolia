@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -16,41 +16,41 @@ import {
 } from "lucide-react";
 import { getAdminStats, getDbStatus } from "@/lib/db";
 
-export default async function AdminDashboardPage() {
+function getImageUrl(img: any): string {
+  if (!img) return "";
+  if (typeof img === "string") return img;
+  if (typeof img === "object") return img.src || img.thumb || img.url || "";
+  return String(img);
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-8 animate-pulse">
+      {/* Banner Skeleton */}
+      <div className="h-24 bg-gradient-to-r from-[#0d223f] to-[#0a192f] border border-blue-900/40 rounded-2xl" />
+
+      {/* KPI Cards Skeleton */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="h-32 bg-[#0a192f] border border-slate-800/80 rounded-2xl" />
+        ))}
+      </div>
+
+      {/* Tables Skeleton */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 h-96 bg-[#0a192f] border border-slate-800/80 rounded-2xl" />
+        <div className="h-96 bg-[#0a192f] border border-slate-800/80 rounded-2xl" />
+      </div>
+    </div>
+  );
+}
+
+async function DashboardContent() {
   const stats = await getAdminStats();
   const dbStatus = await getDbStatus();
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
-      {/* Page Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-            Dashboard Overview
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Real-time catalog metrics, inventory alerts, and sales performance.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/products/new"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[#0067E0] hover:bg-[#014898] text-white shadow-lg shadow-[#0067E0]/25 transition-all"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Add Product</span>
-          </Link>
-          <Link
-            href="/admin/orders"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition-all"
-          >
-            <ShoppingCart className="w-4 h-4 text-amber-400" />
-            <span>Manage Orders</span>
-          </Link>
-        </div>
-      </div>
-
+    <div className="space-y-8">
       {/* Database Engine Banner */}
       <div className="p-4 md:p-5 rounded-2xl bg-gradient-to-r from-[#0d223f] to-[#0a192f] border border-blue-900/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
         <div className="flex items-center gap-4">
@@ -118,181 +118,203 @@ export default async function AdminDashboardPage() {
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
               Total Orders
             </span>
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
               <ShoppingCart className="w-4 h-4" />
             </div>
           </div>
           <div className="text-2xl font-black text-white">{stats.totalOrders}</div>
           <div className="mt-2 text-xs text-slate-400 flex items-center gap-2">
-            <span className="text-amber-400 font-semibold">{stats.pendingOrders} Pending</span>
+            <span className="text-amber-400 font-medium">{stats.pendingOrders} pending</span>
             <span>•</span>
-            <span className="text-blue-400 font-semibold">{stats.processingOrders} Processing</span>
+            <span className="text-blue-400 font-medium">{stats.processingOrders} active</span>
           </div>
         </div>
 
-        {/* Active Products */}
+        {/* Total Products */}
         <div className="p-5 rounded-2xl bg-[#0a192f] border border-slate-800/80 shadow-lg">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Total Catalog
+              Catalog Items
             </span>
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+            <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
               <Package className="w-4 h-4" />
             </div>
           </div>
           <div className="text-2xl font-black text-white">{stats.totalProducts}</div>
-          <div className="mt-2 text-xs text-slate-400 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{stats.inStockProducts} in stock available</span>
+          <div className="mt-2 text-xs text-slate-400 flex items-center gap-2">
+            <span className="text-emerald-400 font-medium">{stats.inStockProducts} in stock</span>
+            {stats.outOfStockProducts > 0 && (
+              <>
+                <span>•</span>
+                <span className="text-rose-400 font-medium">{stats.outOfStockProducts} out</span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Low Stock Alerts */}
+        {/* Low Stock Alert */}
         <div className="p-5 rounded-2xl bg-[#0a192f] border border-slate-800/80 shadow-lg">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
               Inventory Alert
             </span>
-            <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+            <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-rose-400">{stats.lowStockProducts}</div>
-          <div className="mt-2 text-xs text-slate-400 flex items-center gap-1.5">
-            <span>Items with ≤ 5 units left</span>
+          <div className="text-2xl font-black text-amber-400">
+            {stats.lowStockProducts}
+          </div>
+          <div className="mt-2 text-xs text-slate-400">
+            <span>Items with ≤ 5 units in stock</span>
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Recent Orders & Inventory Alerts */}
+      {/* Main Content Grid: Recent Orders & Low Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Recent Orders (2 Columns) */}
-        <div className="lg:col-span-2 rounded-2xl bg-[#0a192f] border border-slate-800/80 overflow-hidden shadow-xl">
-          <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <ShoppingCart className="w-5 h-5 text-amber-400" />
-              <h2 className="font-bold text-base text-white">Recent Orders</h2>
+        <div className="lg:col-span-2 rounded-2xl bg-[#0a192f] border border-slate-800/80 overflow-hidden shadow-lg">
+          <div className="p-5 border-b border-slate-800/80 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-white">Recent Orders</h2>
+              <p className="text-xs text-slate-400">
+                Latest customer orders across Bangladesh
+              </p>
             </div>
             <Link
               href="/admin/orders"
-              className="text-xs font-semibold text-[#02A5F2] hover:text-white flex items-center gap-1 transition-colors"
+              className="text-xs font-semibold text-[#02A5F2] hover:text-[#0067E0] flex items-center gap-1 transition-colors"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="divide-y divide-slate-800/80">
-            {stats.recentOrders.map((order) => {
-              const statusColor =
-                order.status === "completed"
-                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                  : order.status === "processing"
-                  ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                  : order.status === "cancelled"
-                  ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                  : "bg-amber-500/10 text-amber-400 border-amber-500/20";
+          <div className="divide-y divide-slate-800/60">
+            {stats.recentOrders.length === 0 ? (
+              <div className="p-8 text-center text-slate-500 text-sm">
+                No orders registered yet.
+              </div>
+            ) : (
+              stats.recentOrders.map((order: any) => {
+                const statusStyles: Record<string, string> = {
+                  pending: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+                  processing: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+                  completed: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+                  cancelled: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+                };
 
-              return (
-                <div
-                  key={order.id}
-                  className="p-4 hover:bg-slate-800/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs text-slate-300 shrink-0">
-                      #{order.id}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white text-sm">
-                          {order.customer_name}
-                        </span>
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border ${statusColor}`}
-                        >
-                          {order.status}
-                        </span>
+                return (
+                  <div
+                    key={order.id}
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-800/30 transition-colors"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center shrink-0 text-slate-300 font-bold text-xs">
+                        #{order.order_number.replace("NEX-", "")}
                       </div>
-                      <div className="text-xs text-slate-400 mt-0.5">
-                        {order.order_number} • {order.customer_phone} • {order.city}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-white text-sm">
+                            {order.customer_name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase tracking-wider ${
+                              statusStyles[order.status] || "bg-slate-800 text-slate-300"
+                            }`}
+                          >
+                            {order.status}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span>{order.customer_phone}</span>
+                          <span>•</span>
+                          <span>{order.city}</span>
+                          <span>•</span>
+                          <span>{order.items?.length || 0} item(s)</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                    <div className="text-right">
-                      <div className="font-bold text-white text-sm">
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-0 pt-3 sm:pt-0 border-slate-800/60">
+                      <div className="text-sm font-bold text-white">
                         ৳{order.total_amount.toLocaleString()}
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        {order.items?.length || 0} items • {order.payment_method}
-                      </div>
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="text-xs text-[#02A5F2] hover:underline font-medium mt-0.5"
+                      >
+                        Inspect Details
+                      </Link>
                     </div>
-                    <Link
-                      href={`/admin/orders/${order.id}`}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-[#0067E0] text-slate-200 hover:text-white transition-all"
-                    >
-                      Manage
-                    </Link>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
-        {/* Low Stock Alert Sidebar (1 Column) */}
-        <div className="rounded-2xl bg-[#0a192f] border border-slate-800/80 overflow-hidden shadow-xl flex flex-col">
-          <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
-              <h2 className="font-bold text-base text-white">Low Stock Items</h2>
+        {/* Low Stock Items (1 Column) */}
+        <div className="rounded-2xl bg-[#0a192f] border border-slate-800/80 overflow-hidden shadow-lg flex flex-col">
+          <div className="p-5 border-b border-slate-800/80 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-white">Low Stock Watch</h2>
+              <p className="text-xs text-slate-400">Inventory needing restock</p>
             </div>
-            <Link
-              href="/admin/products?stock=out_of_stock"
-              className="text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-            >
-              Filter
-            </Link>
+            <span className="text-xs font-bold text-amber-400 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+              {stats.lowStockProducts} alerts
+            </span>
           </div>
 
-          <div className="divide-y divide-slate-800/80 flex-1">
-            {stats.lowStockList.map((prod) => (
-              <div key={prod.id} className="p-3.5 hover:bg-slate-800/30 transition-colors flex items-center gap-3">
-                <div className="w-12 h-12 rounded-lg bg-slate-900 border border-slate-800 relative overflow-hidden shrink-0">
-                  {prod.primary_image ? (
-                    <Image
-                      src={prod.primary_image}
-                      alt={prod.name}
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-600">
-                      No Pic
+          <div className="divide-y divide-slate-800/60 flex-1">
+            {stats.lowStockList.length === 0 ? (
+              <div className="p-8 text-center text-slate-500 text-sm">
+                All inventory levels are healthy.
+              </div>
+            ) : (
+              stats.lowStockList.map((prod: any) => (
+                <div
+                  key={prod.id}
+                  className="p-4 flex items-center justify-between gap-3 hover:bg-slate-800/30 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/60 flex items-center justify-center shrink-0 overflow-hidden relative">
+                      {getImageUrl(prod.primary_image) ? (
+                        <Image
+                          src={getImageUrl(prod.primary_image)}
+                          alt={prod.name}
+                          fill
+                          className="object-cover"
+                        />
+                      ) : (
+                        <Package className="w-5 h-5 text-slate-500" />
+                      )}
                     </div>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-white truncate">{prod.name}</p>
-                  <p className="text-[11px] text-slate-500">{prod.sku}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                      {prod.stock_count} in stock
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-xs font-semibold text-white truncate max-w-[180px]">
+                        {prod.name}
+                      </h3>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        ৳{prod.price.toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 text-right">
+                    <span className="inline-block text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-lg">
+                      {prod.stock_count} left
                     </span>
-                    <span className="text-xs font-semibold text-slate-300">
-                      ৳{prod.price.toLocaleString()}
-                    </span>
+                    <Link
+                      href={`/admin/products/${prod.id}/edit`}
+                      className="block text-[11px] text-[#02A5F2] hover:underline mt-1 font-medium"
+                    >
+                      Update
+                    </Link>
                   </div>
                 </div>
-                <Link
-                  href={`/admin/products/${prod.id}/edit`}
-                  className="px-2.5 py-1 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
-                >
-                  Edit
-                </Link>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
           <div className="p-4 border-t border-slate-800 bg-[#0d223f]/40">
@@ -305,6 +327,46 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <div className="space-y-8 max-w-7xl mx-auto">
+      {/* Page Title & Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+            Dashboard Overview
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Real-time catalog metrics, inventory alerts, and sales performance.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/products/new"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[#0067E0] hover:bg-[#014898] text-white shadow-lg shadow-[#0067E0]/25 transition-all"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Add Product</span>
+          </Link>
+          <Link
+            href="/admin/orders"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition-all"
+          >
+            <ShoppingCart className="w-4 h-4 text-amber-400" />
+            <span>Manage Orders</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Dynamic Content Wrapped in Suspense */}
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardContent />
+      </Suspense>
     </div>
   );
 }

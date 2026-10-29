@@ -32,6 +32,13 @@ interface Props {
   currentStock?: string;
 }
 
+function getImageUrl(img: any): string {
+  if (!img) return "";
+  if (typeof img === "string") return img;
+  if (typeof img === "object") return img.src || img.thumb || img.url || "";
+  return String(img);
+}
+
 export default function ProductsTableClient({
   initialProducts,
   total,
@@ -253,9 +260,9 @@ export default function ProductsTableClient({
                       {/* Thumbnail */}
                       <td className="p-4">
                         <div className="w-14 h-14 rounded-xl bg-slate-900 border border-slate-800 relative overflow-hidden shrink-0">
-                          {prod.primary_image ? (
+                          {getImageUrl(prod.primary_image) ? (
                             <Image
-                              src={prod.primary_image}
+                              src={getImageUrl(prod.primary_image)}
                               alt={prod.name}
                               fill
                               className="object-cover"

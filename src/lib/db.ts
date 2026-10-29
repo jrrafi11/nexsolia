@@ -68,7 +68,7 @@ let initPromise: Promise<void> | null = null;
 
 function getPool(): Pool | null {
   if (pool) return pool;
-  const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/nexsolia_db';
+  const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:nexsolia_db_pass_2026@127.0.0.1:5434/nexsolia_db';
   try {
     pool = new Pool({
       connectionString,
@@ -181,14 +181,36 @@ async function seedPostgres(client: any) {
   for (const p of products) {
     await client.query(
       `INSERT INTO nexsolia_products (
-        original_id, name, slug, type, sku, price, regular_price, sale_price,
+        id, original_id, name, slug, type, sku, price, regular_price, sale_price,
         currency_symbol, on_sale, discount_percent, in_stock, stock_count, stock_text,
         primary_image, hover_image, gallery, categories, brands,
         short_description, description, attributes
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
-      ON CONFLICT (slug) DO NOTHING`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+      ON CONFLICT (slug) DO UPDATE SET
+        name = EXCLUDED.name,
+        type = EXCLUDED.type,
+        sku = EXCLUDED.sku,
+        price = EXCLUDED.price,
+        regular_price = EXCLUDED.regular_price,
+        sale_price = EXCLUDED.sale_price,
+        currency_symbol = EXCLUDED.currency_symbol,
+        on_sale = EXCLUDED.on_sale,
+        discount_percent = EXCLUDED.discount_percent,
+        in_stock = EXCLUDED.in_stock,
+        stock_count = EXCLUDED.stock_count,
+        stock_text = EXCLUDED.stock_text,
+        primary_image = EXCLUDED.primary_image,
+        hover_image = EXCLUDED.hover_image,
+        gallery = EXCLUDED.gallery,
+        categories = EXCLUDED.categories,
+        brands = EXCLUDED.brands,
+        short_description = EXCLUDED.short_description,
+        description = EXCLUDED.description,
+        attributes = EXCLUDED.attributes,
+        updated_at = NOW()`,
       [
         p.id,
+        p.original_id || p.id,
         p.name,
         p.slug,
         p.type || 'simple',
@@ -244,7 +266,7 @@ async function seedPostgres(client: any) {
 // Local Store Management
 function loadCatalogMerged(): ProductItem[] {
   let liteItems: any[] = [];
-  let detailMap: Record<number, any> = {};
+  let detailMap: Record<string, any> = {};
 
   try {
     if (fs.existsSync(CATALOG_LITE_PATH)) {
@@ -264,9 +286,20 @@ function loadCatalogMerged(): ProductItem[] {
   }
 
   return liteItems.map((item, idx) => {
-    const detail = detailMap[item.id] || {};
-    const stockQty = Math.floor(Math.abs(Math.sin(item.id || idx)) * 40) + 3;
-    const inStock = item.in_stock !== false && stockQty > 0;
+    const detail = detailMap[item.slug] || detailMap[item.id] || {};
+    const stockQty = Math.floor(Math.abs(Math.sin(item.id || idx)) * 40) + 5;
+    const inStock = item.inStock !== undefined ? Boolean(item.inStock) : (item.in_stock !== false && stockQty > 0);
+    const primaryImg = item.primaryImage || item.primary_image || '';
+    const hoverImg = item.hoverImage || item.hover_image || primaryImg;
+    const regularPrice = Number(item.regularPrice ?? item.regular_price ?? item.price ?? 0);
+    const price = Number(item.price ?? regularPrice ?? 0);
+    const salePrice = item.salePrice !== undefined && item.salePrice !== null ? Number(item.salePrice) : (item.sale_price !== undefined && item.sale_price !== null ? Number(item.sale_price) : null);
+    const onSale = Boolean(item.onSale ?? item.on_sale ?? false);
+    const discountPercent = Number(item.discountPercent ?? item.discount_percent ?? 0);
+    const stockText = item.stockText || item.stock_text || (inStock ? 'In stock' : 'Out of stock');
+    const gallery = (detail.gallery && detail.gallery.length > 0)
+      ? detail.gallery
+      : (primaryImg ? [{ src: primaryImg, thumb: primaryImg, alt: item.name }] : []);
 
     return {
       id: item.id || idx + 1,
@@ -275,23 +308,23 @@ function loadCatalogMerged(): ProductItem[] {
       slug: item.slug,
       type: item.type || 'simple',
       sku: item.sku || `NEX-AURA-${item.id || idx + 1}`,
-      price: item.price || 0,
-      regular_price: item.regular_price || item.price || 0,
-      sale_price: item.sale_price || null,
-      currency_symbol: '৳',
-      on_sale: !!item.on_sale,
-      discount_percent: item.discount_percent || 0,
+      price,
+      regular_price: regularPrice,
+      sale_price: salePrice,
+      currency_symbol: item.currencySymbol || '৳',
+      on_sale: onSale,
+      discount_percent: discountPercent,
       in_stock: inStock,
       stock_count: stockQty,
-      stock_text: inStock ? 'In stock' : 'Out of stock',
-      primary_image: item.primary_image || '',
-      hover_image: item.hover_image || item.primary_image || '',
-      gallery: detail.gallery && detail.gallery.length > 0 ? detail.gallery : [item.primary_image].filter(Boolean),
+      stock_text: stockText,
+      primary_image: primaryImg,
+      hover_image: hoverImg,
+      gallery,
       categories: item.categories || [],
       brands: item.brands || [],
-      short_description: detail.short_description || `High-performance smart automation device engineered for Nexsolia smart ecosystem integration.`,
+      short_description: detail.shortDescription || detail.short_description || `High-performance smart automation device engineered for Nexsolia smart ecosystem integration.`,
       description: detail.description || `<p>${item.name} delivers precision engineering, intelligent control, and seamless integration into modern smart residential and commercial spaces.</p>`,
-      attributes: detail.attributes || [],
+      attributes: detail.attributes || (item.attrLabels ? item.attrLabels.map((l: string) => ({ name: 'Brand', terms: [l] })) : []),
       created_at: new Date(Date.now() - (431 - idx) * 3600000 * 4).toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -655,6 +688,191 @@ export async function getProductBySlug(slug: string): Promise<ProductItem | null
 
   const items = readLocalProducts();
   return items.find((p) => p.slug.toLowerCase() === normalizedSlug) || null;
+}
+
+export interface CatalogProductItem {
+  id: number;
+  name: string;
+  slug: string;
+  type: string;
+  sku: string;
+  price: number;
+  regularPrice: number;
+  salePrice: number;
+  currencySymbol: string;
+  priceRange: { min: number; max: number } | null;
+  onSale: boolean;
+  discountPercent: number;
+  inStock: boolean;
+  stockText: string;
+  primaryImage: string;
+  hoverImage: string | null;
+  categories: { id: number; name: string; slug: string }[];
+  brands: { id: number; name: string; slug: string }[];
+  attrLabels: string[];
+  primary_image?: string;
+  hover_image?: string | null;
+  regular_price?: number;
+  sale_price?: number | null;
+  on_sale?: boolean;
+  discount_percent?: number;
+  in_stock?: boolean;
+  stock_text?: string;
+  currency_symbol?: string;
+}
+
+export function toCatalogProduct(r: any): CatalogProductItem {
+  const extractImg = (img: any): string => {
+    if (!img) return '';
+    if (typeof img === 'string') return img;
+    if (typeof img === 'object') return img.src || img.thumb || img.url || '';
+    return String(img);
+  };
+  const primaryImg = extractImg(r.primary_image || r.primaryImage);
+  const hoverImg = extractImg(r.hover_image || r.hoverImage) || primaryImg;
+  const inStock = r.in_stock !== undefined ? Boolean(r.in_stock) : (r.inStock !== undefined ? Boolean(r.inStock) : true);
+  const regularPrice = Number(r.regular_price ?? r.regularPrice ?? r.price ?? 0);
+  const price = Number(r.price ?? regularPrice ?? 0);
+  const salePrice = Number(r.sale_price ?? r.salePrice ?? price);
+  const onSale = Boolean(r.on_sale ?? r.onSale ?? (salePrice < regularPrice));
+  const discountPercent = Number(r.discount_percent ?? r.discountPercent ?? 0);
+  const categories = Array.isArray(r.categories) ? r.categories : (typeof r.categories === 'string' ? JSON.parse(r.categories || '[]') : []);
+  const brands = Array.isArray(r.brands) ? r.brands : (typeof r.brands === 'string' ? JSON.parse(r.brands || '[]') : []);
+  const rawAttrs = Array.isArray(r.attributes) ? r.attributes : (typeof r.attributes === 'string' ? JSON.parse(r.attributes || '[]') : []);
+  const attrLabels = rawAttrs.map((a: any) => a.name || a.terms?.[0] || String(a));
+
+  return {
+    id: Number(r.id),
+    name: r.name || '',
+    slug: r.slug || '',
+    type: r.type || 'simple',
+    sku: r.sku || '',
+    price,
+    regularPrice,
+    salePrice,
+    currencySymbol: r.currency_symbol || r.currencySymbol || '৳',
+    priceRange: null,
+    onSale,
+    discountPercent,
+    inStock,
+    stockText: r.stock_text || r.stockText || (inStock ? 'In stock' : 'Out of stock'),
+    primaryImage: primaryImg,
+    hoverImage: hoverImg || null,
+    categories,
+    brands,
+    attrLabels,
+    primary_image: primaryImg,
+    hover_image: hoverImg || null,
+    regular_price: regularPrice,
+    sale_price: salePrice,
+    on_sale: onSale,
+    discount_percent: discountPercent,
+    in_stock: inStock,
+    stock_text: r.stock_text || r.stockText || (inStock ? 'In stock' : 'Out of stock'),
+    currency_symbol: r.currency_symbol || r.currencySymbol || '৳',
+  };
+}
+
+export async function getAllShopProducts(): Promise<CatalogProductItem[]> {
+  await ensureInit();
+
+  if (pgConnected && pool) {
+    try {
+      const res = await pool.query('SELECT * FROM nexsolia_products ORDER BY id ASC');
+      return res.rows.map(toCatalogProduct);
+    } catch (err) {
+      console.warn('PostgreSQL query for shop products failed, falling back to local store:', err);
+    }
+  }
+
+  const items = readLocalProducts();
+  return items.map(toCatalogProduct);
+}
+
+export async function getAllDbProducts(): Promise<ProductItem[]> {
+  await ensureInit();
+
+  if (pgConnected && pool) {
+    try {
+      const res = await pool.query('SELECT * FROM nexsolia_products ORDER BY id ASC');
+      return res.rows.map((r: any) => ({
+        ...r,
+        price: Number(r.price),
+        regular_price: Number(r.regular_price),
+        sale_price: r.sale_price ? Number(r.sale_price) : null,
+        gallery: typeof r.gallery === 'string' ? JSON.parse(r.gallery) : r.gallery,
+        categories: typeof r.categories === 'string' ? JSON.parse(r.categories) : r.categories,
+        brands: typeof r.brands === 'string' ? JSON.parse(r.brands) : r.brands,
+        attributes: typeof r.attributes === 'string' ? JSON.parse(r.attributes) : r.attributes,
+      }));
+    } catch (err) {
+      console.warn('PostgreSQL fetch all products failed, falling back to local store:', err);
+    }
+  }
+
+  return readLocalProducts();
+}
+
+export async function getDbProductDetailsBySlug(slug: string): Promise<{
+  product: CatalogProductItem;
+  details: {
+    shortDescription: string;
+    description: string;
+    gallery: { src: string; thumb: string; alt: string }[];
+    attributes: { name: string; terms: string[] }[];
+  };
+} | null> {
+  await ensureInit();
+  const clean = decodeURIComponent(slug).toLowerCase().trim();
+
+  let p: any = null;
+
+  if (pgConnected && pool) {
+    try {
+      const res = await pool.query('SELECT * FROM nexsolia_products WHERE LOWER(slug) = $1 LIMIT 1', [clean]);
+      if (res.rows.length > 0) {
+        p = res.rows[0];
+      }
+    } catch (err) {
+      console.warn('PostgreSQL fetch product by slug failed:', err);
+    }
+  }
+
+  if (!p) {
+    const items = readLocalProducts();
+    p = items.find((item) => item.slug.toLowerCase() === clean);
+  }
+
+  if (!p) return null;
+
+  const catProd = toCatalogProduct(p);
+  const galleryRaw = Array.isArray(p.gallery) ? p.gallery : (typeof p.gallery === 'string' ? JSON.parse(p.gallery || '[]') : []);
+  const formattedGallery = galleryRaw.map((g: any) => {
+    if (typeof g === 'string') {
+      return { src: g, thumb: g, alt: catProd.name };
+    }
+    return {
+      src: g.src || catProd.primaryImage,
+      thumb: g.thumb || g.src || catProd.primaryImage,
+      alt: g.alt || catProd.name,
+    };
+  });
+
+  const attributesRaw = Array.isArray(p.attributes) ? p.attributes : (typeof p.attributes === 'string' ? JSON.parse(p.attributes || '[]') : []);
+  const formattedAttributes = attributesRaw.map((a: any) => ({
+    name: a.name || 'Specification',
+    terms: Array.isArray(a.terms) ? a.terms : Array.isArray(a.options) ? a.options : [String(a)],
+  }));
+
+  return {
+    product: catProd,
+    details: {
+      shortDescription: p.short_description || '',
+      description: p.description || '',
+      gallery: formattedGallery.length > 0 ? formattedGallery : [{ src: catProd.primaryImage, thumb: catProd.primaryImage, alt: catProd.name }],
+      attributes: formattedAttributes,
+    },
+  };
 }
 
 export async function createProduct(data: Partial<ProductItem>): Promise<ProductItem> {
@@ -1056,6 +1274,67 @@ export async function deleteOrder(id: number | string): Promise<boolean> {
 
 export async function getAdminStats() {
   await ensureInit();
+
+  if (pgConnected && pool) {
+    try {
+      const pRes = await pool.query(`
+        SELECT 
+          COUNT(*)::int as total,
+          COUNT(*) FILTER (WHERE in_stock = true)::int as in_stock,
+          COUNT(*) FILTER (WHERE in_stock = false)::int as out_of_stock,
+          COUNT(*) FILTER (WHERE in_stock = true AND stock_count <= 5)::int as low_stock
+        FROM nexsolia_products
+      `);
+      const oRes = await pool.query(`
+        SELECT 
+          COUNT(*)::int as total,
+          COUNT(*) FILTER (WHERE status = 'pending')::int as pending,
+          COUNT(*) FILTER (WHERE status = 'processing')::int as processing,
+          COUNT(*) FILTER (WHERE status = 'completed')::int as completed,
+          COUNT(*) FILTER (WHERE status = 'cancelled')::int as cancelled,
+          COALESCE(SUM(total_amount) FILTER (WHERE status != 'cancelled'), 0)::numeric as revenue
+        FROM nexsolia_orders
+      `);
+      const recentOrdersRes = await pool.query(`
+        SELECT * FROM nexsolia_orders ORDER BY created_at DESC LIMIT 5
+      `);
+      const lowStockRes = await pool.query(`
+        SELECT * FROM nexsolia_products WHERE in_stock = true AND stock_count <= 5 ORDER BY stock_count ASC LIMIT 6
+      `);
+
+      const pData = pRes.rows[0];
+      const oData = oRes.rows[0];
+
+      return {
+        totalProducts: pData.total,
+        inStockProducts: pData.in_stock,
+        outOfStockProducts: pData.out_of_stock,
+        lowStockProducts: pData.low_stock,
+        totalOrders: oData.total,
+        pendingOrders: oData.pending,
+        processingOrders: oData.processing,
+        completedOrders: oData.completed,
+        cancelledOrders: oData.cancelled,
+        totalRevenue: Number(oData.revenue),
+        recentOrders: recentOrdersRes.rows.map((r: any) => ({
+          ...r,
+          total_amount: Number(r.total_amount),
+          items: typeof r.items === 'string' ? JSON.parse(r.items) : r.items,
+        })),
+        lowStockList: lowStockRes.rows.map((r: any) => ({
+          ...r,
+          price: Number(r.price),
+          regular_price: Number(r.regular_price),
+          gallery: typeof r.gallery === 'string' ? JSON.parse(r.gallery) : r.gallery,
+          categories: typeof r.categories === 'string' ? JSON.parse(r.categories) : r.categories,
+          brands: typeof r.brands === 'string' ? JSON.parse(r.brands) : r.brands,
+        })),
+      };
+    } catch (e) {
+      console.warn('PG admin stats query error, falling back to local store:', e);
+    }
+  }
+
   const prods = readLocalProducts();
   const ords = readLocalOrders();
 

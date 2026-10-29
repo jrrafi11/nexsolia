@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getAllProducts } from "@/lib/catalog";
+import { getDbProductDetailsBySlug, getAllShopProducts } from "@/lib/db";
 import productDetailsData from "@/data/aura-product-details.json";
 import SingleProductClient from "./SingleProductClient";
 
@@ -35,29 +36,37 @@ function ProductDetailSkeleton() {
 async function ProductContent({ params }: ProductPageProps) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const product = getProductBySlug(decodedSlug);
+
+  // Try PostgreSQL database first
+  const dbData = await getDbProductDetailsBySlug(decodedSlug);
+
+  let product = dbData?.product;
+  let details = dbData?.details;
 
   if (!product) {
-    notFound();
+    product = getProductBySlug(decodedSlug);
+    if (!product) {
+      notFound();
+    }
+    const fallbackDetails = (productDetailsData as Record<string, any>)[product.slug] || {
+      shortDescription: "",
+      description: "",
+      gallery: [{ src: product.primaryImage, thumb: product.primaryImage, alt: product.name }],
+      attributes: [],
+    };
+    details = fallbackDetails;
   }
 
-  const details = (productDetailsData as Record<string, any>)[product.slug] || {
-    shortDescription: "",
-    description: "",
-    gallery: [{ src: product.primaryImage, thumb: product.primaryImage, alt: product.name }],
-    attributes: [],
-  };
-
-  const allProds = getAllProducts();
+  const allProds = await getAllShopProducts();
   const primaryCat = product.categories[0]?.slug;
   const relatedProducts = allProds
-    .filter((p) => p.id !== product.id && p.categories.some((c) => c.slug === primaryCat))
+    .filter((p) => p.id !== product!.id && p.categories.some((c) => c.slug === primaryCat))
     .slice(0, 4);
 
   return (
     <SingleProductClient
       product={product}
-      details={details}
+      details={details!}
       relatedProducts={relatedProducts}
     />
   );

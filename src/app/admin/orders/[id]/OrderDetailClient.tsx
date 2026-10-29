@@ -22,6 +22,13 @@ interface Props {
   order: Order;
 }
 
+function getImageUrl(img: any): string {
+  if (!img) return "";
+  if (typeof img === "string") return img;
+  if (typeof img === "object") return img.src || img.thumb || img.url || "";
+  return String(img);
+}
+
 export default function OrderDetailClient({ order }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<Order["status"]>(order.status);
@@ -126,9 +133,9 @@ export default function OrderDetailClient({ order }: Props) {
                 <div key={idx} className="p-4 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-xl bg-slate-900 border border-slate-800 relative overflow-hidden shrink-0">
-                      {item.image ? (
+                      {getImageUrl(item.image) ? (
                         <Image
-                          src={item.image}
+                          src={getImageUrl(item.image)}
                           alt={item.name}
                           fill
                           className="object-cover"
