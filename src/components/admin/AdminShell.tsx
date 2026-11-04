@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
@@ -114,20 +115,23 @@ export default function AdminShell({
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-[#0a192f] border-r border-slate-800/80 flex flex-col shrink-0">
         {/* Brand Header */}
-        <div className="p-5 border-b border-slate-800/80 flex items-center justify-between">
-          <Link href="/admin" className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0067E0] to-[#02A5F2] flex items-center justify-center text-white font-black shadow-lg shadow-[#0067E0]/30 text-lg">
-              N
-            </div>
-            <div>
-              <span className="font-extrabold text-base tracking-wide text-white block">
-                NEXSOLIA
-              </span>
-              <span className="text-[10px] tracking-widest uppercase font-semibold text-[#02A5F2] block">
-                ADMIN CONSOLE
-              </span>
-            </div>
+        <div className="p-4 border-b border-slate-800/80 flex flex-col gap-2">
+          <Link href="/admin" className="flex items-center group">
+            <Image
+              src="/nexsolia-logo-dark.png"
+              alt="Nexsolia"
+              width={180}
+              height={52}
+              className="h-8 w-auto object-contain transition-opacity group-hover:opacity-90"
+              priority
+            />
           </Link>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#0067E0]/15 border border-[#0067E0]/30 text-[10px] tracking-wider uppercase font-bold text-[#02A5F2]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#02A5F2] animate-pulse" />
+              Admin Console
+            </span>
+          </div>
         </div>
 
         {/* Navigation */}

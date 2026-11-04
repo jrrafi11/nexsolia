@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
   Lock,
@@ -72,12 +73,22 @@ function LoginForm() {
     <div className="w-full max-w-md p-8 rounded-3xl bg-[#0a192f]/90 border border-slate-800 shadow-2xl backdrop-blur-xl relative z-10 space-y-6">
       {/* Brand Header */}
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0067E0] to-[#02A5F2] text-white shadow-xl shadow-[#0067E0]/30 mx-auto">
-          <ShieldCheck className="w-8 h-8" />
+        <div className="flex justify-center mb-1">
+          <Link href="/" className="inline-block group" title="Return to Nexsolia Storefront">
+            <Image
+              src="/nexsolia-logo-dark.png"
+              alt="Nexsolia"
+              width={220}
+              height={64}
+              className="h-11 w-auto object-contain transition-transform group-hover:scale-105"
+              priority
+            />
+          </Link>
         </div>
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">
-            Nexsolia Admin Portal
+          <h1 className="text-xl font-black text-white tracking-tight flex items-center justify-center gap-2">
+            <span className="inline-block w-2 h-2 rounded-full bg-[#02A5F2] animate-pulse" />
+            Admin Portal
           </h1>
           <p className="text-xs text-slate-400 mt-1 font-medium">
             Sign in with your role-based administrator account
