@@ -72,8 +72,9 @@ export function getPool(): Pool | null {
   try {
     pool = new Pool({
       connectionString,
-      connectionTimeoutMillis: 1500,
-      idleTimeoutMillis: 5000,
+      connectionTimeoutMillis: 8000,
+      idleTimeoutMillis: 30000,
+      max: 25,
     });
     // Prevent unhandled errors from crashing the Node runtime
     pool.on('error', () => { });
