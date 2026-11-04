@@ -83,8 +83,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="aura-lang-en aura-float h-full antialiased"
-      data-scroll-behavior="smooth"
+      className="aura-lang-en aura-float antialiased"
     >
       <head>
         <style
@@ -103,7 +102,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Tajawal:wght@400;500;700;800;900&display=swap"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-[#071D3A]">
+      <body className="min-h-screen flex flex-col bg-white text-[#071D3A]">
         <LanguageProvider>
           <Suspense fallback={null}>
             <Preloader />

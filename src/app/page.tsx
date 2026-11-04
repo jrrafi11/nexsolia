@@ -12,7 +12,7 @@ import FinalCtaSection from "@/components/home/FinalCtaSection";
 
 export default function HomePage() {
   return (
-    <div className="relative w-full overflow-x-hidden">
+    <div className="relative w-full overflow-x-clip">
       {/* 1. Hero Section (#aura-hero-only) */}
       <HeroSection />
 
