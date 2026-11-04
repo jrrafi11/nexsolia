@@ -76,7 +76,7 @@ function getPool(): Pool | null {
       idleTimeoutMillis: 5000,
     });
     // Prevent unhandled errors from crashing the Node runtime
-    pool.on('error', () => {});
+    pool.on('error', () => { });
     return pool;
   } catch {
     return null;
@@ -165,7 +165,7 @@ export async function initDatabase(): Promise<{ isPostgres: boolean; message: st
   } catch (err: unknown) {
     try {
       client.release();
-    } catch {}
+    } catch { }
     pgConnected = false;
     initLocalStore();
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -488,7 +488,7 @@ function writeLocalOrders(orders: Order[]) {
 // Ensure init runs once
 async function ensureInit() {
   if (!initPromise) {
-    initPromise = initDatabase().then(() => {});
+    initPromise = initDatabase().then(() => { });
   }
   await initPromise;
 }
@@ -722,11 +722,22 @@ export interface CatalogProductItem {
 }
 
 export function toCatalogProduct(r: any): CatalogProductItem {
+  const safeUrl = (url: string): string => {
+    if (!url) return '';
+    try {
+      return encodeURI(decodeURI(url));
+    } catch {
+      return encodeURI(url);
+    }
+  };
+
   const extractImg = (img: any): string => {
     if (!img) return '';
-    if (typeof img === 'string') return img;
-    if (typeof img === 'object') return img.src || img.thumb || img.url || '';
-    return String(img);
+    let url = '';
+    if (typeof img === 'string') url = img;
+    else if (typeof img === 'object') url = img.src || img.thumb || img.url || '';
+    else url = String(img);
+    return safeUrl(url);
   };
   const primaryImg = extractImg(r.primary_image || r.primaryImage);
   const hoverImg = extractImg(r.hover_image || r.hoverImage) || primaryImg;
@@ -845,15 +856,27 @@ export async function getDbProductDetailsBySlug(slug: string): Promise<{
 
   if (!p) return null;
 
+  const safeUrl = (url: string): string => {
+    if (!url) return '';
+    try {
+      return encodeURI(decodeURI(url));
+    } catch {
+      return encodeURI(url);
+    }
+  };
+
   const catProd = toCatalogProduct(p);
   const galleryRaw = Array.isArray(p.gallery) ? p.gallery : (typeof p.gallery === 'string' ? JSON.parse(p.gallery || '[]') : []);
   const formattedGallery = galleryRaw.map((g: any) => {
     if (typeof g === 'string') {
-      return { src: g, thumb: g, alt: catProd.name };
+      const u = safeUrl(g);
+      return { src: u, thumb: u, alt: catProd.name };
     }
+    const src = safeUrl(g.src || catProd.primaryImage);
+    const thumb = safeUrl(g.thumb || g.src || catProd.primaryImage);
     return {
-      src: g.src || catProd.primaryImage,
-      thumb: g.thumb || g.src || catProd.primaryImage,
+      src,
+      thumb,
       alt: g.alt || catProd.name,
     };
   });

@@ -13,6 +13,8 @@ module.exports = {
         NODE_ENV: 'production',
         PORT: 3010,
         DATABASE_URL: 'postgresql://postgres:nexsolia_db_pass_2026@127.0.0.1:5434/nexsolia_db',
+        ADMIN_PASSWORD: 'Nexsolia@Admin2026!',
+        ADMIN_SESSION_SECRET: 'nexsolia_super_secure_session_secret_2026_key',
       },
     },
   ],
