@@ -42,6 +42,11 @@ yarn-error.log*
 next-env.d.ts
 
 # local uploads / media
-/public/wp-content/uploads/*
-!/public/wp-content/uploads/.gitkeep
+/public/wp-content
+/public/uploads/202*
+/public/uploads/aura-fonts
+/public/uploads/fonts
+/public/uploads/placeholder-430x430.png
+/public/uploads/woocommerce-placeholder-430x430.png
+
 

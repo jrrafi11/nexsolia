@@ -15,7 +15,7 @@ const pool = new Pool({
   connectionTimeoutMillis: 5000,
 });
 
-const uploadsDir = path.join(rootDir, 'public', 'wp-content', 'uploads');
+const uploadsDir = path.join(rootDir, 'public', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const urlRegex = /https:\/\/aura\.eg\/wp-content\/uploads\/[^\s\"\'\)\,\<\>\\\{\}]+/g;

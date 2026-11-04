@@ -14,7 +14,7 @@ const pool = new Pool({
 });
 
 async function main() {
-  console.log('--- Updating Media URLs to Local Storage Path (/wp-content/uploads/...) ---');
+  console.log('--- Updating Media URLs to Local Storage Path (/uploads/...) ---');
 
   // 1. PostgreSQL Updates
   const client = await pool.connect();
@@ -22,59 +22,59 @@ async function main() {
     console.log('[PostgreSQL] Updating nexsolia_products...');
     const p1 = await client.query(`
       UPDATE nexsolia_products 
-      SET primary_image = REPLACE(primary_image, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE primary_image LIKE '%aura.eg%'
+      SET primary_image = REPLACE(REPLACE(primary_image, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE primary_image LIKE '%aura.eg%' OR primary_image LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated primary_image: ${p1.rowCount} rows`);
 
     const p2 = await client.query(`
       UPDATE nexsolia_products 
-      SET hover_image = REPLACE(hover_image, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE hover_image LIKE '%aura.eg%'
+      SET hover_image = REPLACE(REPLACE(hover_image, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE hover_image LIKE '%aura.eg%' OR hover_image LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated hover_image: ${p2.rowCount} rows`);
 
     const p3 = await client.query(`
       UPDATE nexsolia_products 
-      SET gallery = replace(gallery::text, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')::jsonb
-      WHERE gallery::text LIKE '%aura.eg%'
+      SET gallery = replace(replace(gallery::text, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')::jsonb
+      WHERE gallery::text LIKE '%aura.eg%' OR gallery::text LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated gallery: ${p3.rowCount} rows`);
 
     const p4 = await client.query(`
       UPDATE nexsolia_products 
-      SET description = REPLACE(description, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE description LIKE '%aura.eg%'
+      SET description = REPLACE(REPLACE(description, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE description LIKE '%aura.eg%' OR description LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated description: ${p4.rowCount} rows`);
 
     const p5 = await client.query(`
       UPDATE nexsolia_products 
-      SET short_description = REPLACE(short_description, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE short_description LIKE '%aura.eg%'
+      SET short_description = REPLACE(REPLACE(short_description, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE short_description LIKE '%aura.eg%' OR short_description LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated short_description: ${p5.rowCount} rows`);
 
     console.log('[PostgreSQL] Updating nexsolia_categories...');
     const c1 = await client.query(`
       UPDATE nexsolia_categories 
-      SET image = REPLACE(image, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE image LIKE '%aura.eg%'
+      SET image = REPLACE(REPLACE(image, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE image LIKE '%aura.eg%' OR image LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated image: ${c1.rowCount} rows`);
 
     const c2 = await client.query(`
       UPDATE nexsolia_categories 
-      SET description = REPLACE(description, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE description LIKE '%aura.eg%'
+      SET description = REPLACE(REPLACE(description, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE description LIKE '%aura.eg%' OR description LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated description: ${c2.rowCount} rows`);
 
     console.log('[PostgreSQL] Updating nexsolia_brands...');
     const b1 = await client.query(`
       UPDATE nexsolia_brands 
-      SET logo = REPLACE(logo, 'https://aura.eg/wp-content/uploads/', '/wp-content/uploads/')
-      WHERE logo LIKE '%aura.eg%'
+      SET logo = REPLACE(REPLACE(logo, 'https://aura.eg/wp-content/uploads/', '/uploads/'), '/wp-content/uploads/', '/uploads/')
+      WHERE logo LIKE '%aura.eg%' OR logo LIKE '%/wp-content/uploads/%'
     `);
     console.log(`  Updated logo: ${b1.rowCount} rows`);
   } finally {
@@ -95,12 +95,14 @@ async function main() {
     const full = path.join(rootDir, rel);
     if (fs.existsSync(full)) {
       const original = fs.readFileSync(full, 'utf8');
-      const updated = original.replaceAll('https://aura.eg/wp-content/uploads/', '/wp-content/uploads/');
+      const updated = original
+        .replaceAll('https://aura.eg/wp-content/uploads/', '/uploads/')
+        .replaceAll('/wp-content/uploads/', '/uploads/');
       if (original !== updated) {
         fs.writeFileSync(full, updated, 'utf8');
         console.log(`[JSON] Replaced URLs in ${rel}`);
       } else {
-        console.log(`[JSON] No aura.eg URLs found in ${rel}`);
+        console.log(`[JSON] No aura.eg or wp-content URLs found in ${rel}`);
       }
     }
   }
@@ -109,12 +111,14 @@ async function main() {
   const layoutPath = path.join(rootDir, 'src/app/layout.tsx');
   if (fs.existsSync(layoutPath)) {
     const original = fs.readFileSync(layoutPath, 'utf8');
-    const updated = original.replaceAll('https://aura.eg/wp-content/uploads/', '/wp-content/uploads/');
+    const updated = original
+      .replaceAll('https://aura.eg/wp-content/uploads/', '/uploads/')
+      .replaceAll('/wp-content/uploads/', '/uploads/');
     if (original !== updated) {
       fs.writeFileSync(layoutPath, updated, 'utf8');
       console.log(`[Code] Replaced font URLs in src/app/layout.tsx`);
     } else {
-      console.log(`[Code] No aura.eg URLs found in src/app/layout.tsx`);
+      console.log(`[Code] No aura.eg or wp-content URLs found in src/app/layout.tsx`);
     }
   }
 
