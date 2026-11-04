@@ -19,14 +19,19 @@ import type { ProductItem } from "@/lib/db";
 
 interface CategoryOption {
   id: number;
+  original_id?: number | null;
   name: string;
   slug: string;
+  parent_id?: number;
+  parent_slug?: string | null;
 }
 
 interface BrandOption {
   id: number;
+  original_id?: number | null;
   name: string;
   slug: string;
+  logo?: string;
 }
 
 interface Props {
@@ -171,11 +176,11 @@ export default function ProductForm({
 
   const toggleCategory = (cat: CategoryOption) => {
     setSelectedCats((prev) => {
-      const exists = prev.some((c) => c.id === cat.id);
+      const exists = prev.some((c) => c.id === cat.id || c.slug === cat.slug);
       if (exists) {
-        return prev.filter((c) => c.id !== cat.id);
+        return prev.filter((c) => c.id !== cat.id && c.slug !== cat.slug);
       } else {
-        return [...prev, cat];
+        return [...prev, { id: cat.id, name: cat.name, slug: cat.slug }];
       }
     });
   };
@@ -431,18 +436,36 @@ export default function ProductForm({
                 <input
                   type="checkbox"
                   checked={inStock}
-                  onChange={(e) => setInStock(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setInStock(checked);
+                    if (!checked) {
+                      setStockCount("0");
+                    } else if (stockCount === "0" || !stockCount) {
+                      setStockCount("10");
+                    }
+                  }}
                   className="w-4 h-4 rounded text-[#0067E0] bg-slate-900 border-slate-700"
                 />
-                <span>In Stock</span>
+                <span className={inStock ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+                  {inStock ? "In Stock (Available)" : "Out of Stock"}
+                </span>
               </label>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">Stock Count:</span>
+                <span className="text-xs text-slate-400">Inventory Units:</span>
                 <input
                   type="number"
+                  min="0"
                   value={stockCount}
-                  onChange={(e) => setStockCount(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setStockCount(val);
+                    const n = parseInt(val, 10);
+                    if (!isNaN(n)) {
+                      setInStock(n > 0);
+                    }
+                  }}
                   className="w-20 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white text-center focus:outline-none focus:border-[#02A5F2]"
                 />
               </div>
@@ -666,29 +689,78 @@ export default function ProductForm({
 
             {/* Category Checkboxes */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Assigned Categories ({selectedCats.length})
-              </label>
-              <div className="max-h-56 overflow-y-auto space-y-1 p-2 rounded-xl bg-slate-900 border border-slate-800 divide-y divide-slate-800/60">
-                {categories.map((cat) => {
-                  const isChecked = selectedCats.some((c) => c.id === cat.id);
-                  return (
-                    <label
-                      key={cat.id}
-                      className="flex items-center gap-2.5 py-1.5 px-2 hover:bg-slate-800/40 rounded cursor-pointer text-xs text-slate-300"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleCategory(cat)}
-                        className="w-3.5 h-3.5 rounded text-[#0067E0] bg-slate-800 border-slate-700"
-                      />
-                      <span className={isChecked ? "font-semibold text-white" : ""}>
-                        {cat.name}
-                      </span>
-                    </label>
-                  );
-                })}
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                  Assigned Categories ({selectedCats.length})
+                </label>
+                <span className="text-[10px] text-slate-400">Primary & Secondary</span>
+              </div>
+              <div className="max-h-72 overflow-y-auto space-y-2 p-2 rounded-xl bg-slate-900 border border-slate-800">
+                {categories
+                  .filter((c) => !c.parent_id || c.parent_id === 0)
+                  .map((p) => {
+                    const isParentChecked = selectedCats.some(
+                      (c) => c.id === p.id || c.slug === p.slug
+                    );
+                    const subs = categories.filter(
+                      (c) =>
+                        (c.parent_id && c.parent_id === p.id) ||
+                        (p.original_id && c.parent_id === p.original_id) ||
+                        (c.parent_slug && c.parent_slug === p.slug)
+                    );
+
+                    return (
+                      <div
+                        key={p.id}
+                        className="rounded-xl bg-slate-800/40 p-2 space-y-1.5 border border-slate-800/60"
+                      >
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-white">
+                          <input
+                            type="checkbox"
+                            checked={isParentChecked}
+                            onChange={() => toggleCategory(p)}
+                            className="w-3.5 h-3.5 rounded text-[#0067E0] bg-slate-800 border-slate-700"
+                          />
+                          <span className="truncate">{p.name}</span>
+                          <span className="ml-auto px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            Primary
+                          </span>
+                        </label>
+
+                        {subs.length > 0 && (
+                          <div className="pl-4 pt-1 space-y-1 border-l-2 border-slate-700/60 ml-1.5">
+                            {subs.map((sub) => {
+                              const isSubChecked = selectedCats.some(
+                                (c) => c.id === sub.id || c.slug === sub.slug
+                              );
+                              return (
+                                <label
+                                  key={sub.id}
+                                  className="flex items-center gap-2 cursor-pointer text-[11px] text-slate-300 hover:text-white"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isSubChecked}
+                                    onChange={() => toggleCategory(sub)}
+                                    className="w-3 h-3 rounded text-purple-600 bg-slate-800 border-slate-700"
+                                  />
+                                  <span
+                                    className={
+                                      isSubChecked
+                                        ? "font-semibold text-purple-300 truncate"
+                                        : "truncate"
+                                    }
+                                  >
+                                    {sub.name}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
             </div>
           </div>

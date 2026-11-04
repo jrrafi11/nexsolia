@@ -19,6 +19,8 @@ import {
   Users,
   Shield,
   User,
+  FolderTree,
+  Award,
 } from "lucide-react";
 import { ROLE_LABELS } from "@/lib/auth";
 import { UserRole } from "@/lib/users";
@@ -176,6 +178,28 @@ export default function AdminShell({
                   <span>Add Product</span>
                 </Link>
               )}
+              <Link
+                href="/admin/categories"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/categories")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <FolderTree className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                <span>Categories</span>
+              </Link>
+              <Link
+                href="/admin/brands"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/brands")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <Award className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                <span>Brands</span>
+              </Link>
             </>
           )}
 

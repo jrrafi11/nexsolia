@@ -1,7 +1,6 @@
 import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getProductById } from "@/lib/db";
-import { getAllCategories, getAllBrands } from "@/lib/catalog";
+import { getProductById, getDbCategories, getDbBrands } from "@/lib/db";
 import ProductForm from "@/components/admin/ProductForm";
 
 interface Props {
@@ -10,14 +9,15 @@ interface Props {
 
 async function EditProductContent({ params }: Props) {
   const { id } = await params;
-  const product = await getProductById(id);
+  const [product, categories, brands] = await Promise.all([
+    getProductById(id),
+    getDbCategories(),
+    getDbBrands(),
+  ]);
 
   if (!product) {
     notFound();
   }
-
-  const categories = getAllCategories();
-  const brands = getAllBrands();
 
   return (
     <ProductForm

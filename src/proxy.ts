@@ -121,12 +121,16 @@ export function proxy(req: NextRequest) {
       }
     }
 
-    // 5d. /admin/products -> order_manager blocked
-    if (pathname.startsWith("/admin/products")) {
+    // 5d. /admin/products, /admin/categories, /admin/brands -> order_manager blocked
+    if (
+      pathname.startsWith("/admin/products") ||
+      pathname.startsWith("/admin/categories") ||
+      pathname.startsWith("/admin/brands")
+    ) {
       if (session.role === "order_manager") {
         const url = req.nextUrl.clone();
         url.pathname = "/admin";
-        url.search = "?unauthorized=products";
+        url.search = "?unauthorized=catalog";
         return NextResponse.redirect(url);
       }
     }

@@ -151,9 +151,36 @@ export async function initDatabase(): Promise<{ isPostgres: boolean; message: st
         created_at TIMESTAMPTZ DEFAULT NOW(),
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
+
+      CREATE TABLE IF NOT EXISTS nexsolia_categories (
+        id SERIAL PRIMARY KEY,
+        original_id INTEGER,
+        name VARCHAR(255) NOT NULL,
+        slug VARCHAR(255) UNIQUE NOT NULL,
+        parent_id INTEGER DEFAULT 0,
+        parent_slug VARCHAR(255),
+        description TEXT,
+        image TEXT,
+        sort_order INTEGER DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS nexsolia_brands (
+        id SERIAL PRIMARY KEY,
+        original_id INTEGER,
+        name VARCHAR(255) NOT NULL,
+        slug VARCHAR(255) UNIQUE NOT NULL,
+        logo TEXT,
+        description TEXT,
+        website TEXT,
+        sort_order INTEGER DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
     `);
 
-    // Check count
+    // Check count of products
     const res = await client.query('SELECT COUNT(*) FROM nexsolia_products');
     const count = parseInt(res.rows[0].count, 10);
     if (count === 0) {
@@ -1232,6 +1259,26 @@ export async function createOrder(data: Partial<Order>): Promise<Order> {
           newOrder.updated_at,
         ]
       );
+      // Deduct stock in real-time for ordered items
+      if (Array.isArray(newOrder.items)) {
+        for (const itm of newOrder.items) {
+          const qty = Math.max(1, Number(itm.quantity) || 1);
+          const itmId = itm.product_id;
+          const itmSlug = (itm as any).slug;
+          if (itmId || itmSlug) {
+            await pool.query(
+              `UPDATE nexsolia_products
+               SET 
+                 stock_count = GREATEST(0, stock_count - $1),
+                 in_stock = CASE WHEN GREATEST(0, stock_count - $1) = 0 THEN false ELSE in_stock END,
+                 stock_text = CASE WHEN GREATEST(0, stock_count - $1) = 0 THEN 'Out of stock' ELSE stock_text END,
+                 updated_at = NOW()
+               WHERE id = $2 OR slug = $3`,
+              [qty, itmId || 0, itmSlug || '']
+            ).catch(() => {});
+          }
+        }
+      }
     } catch (e) {
       console.warn('PG order insert error:', e);
     }
@@ -1391,3 +1438,686 @@ export async function getAdminStats() {
     lowStockList: prods.filter((p) => p.stock_count <= 5).slice(0, 6),
   };
 }
+
+// ==========================================
+// CATEGORY MANAGEMENT
+// ==========================================
+export interface DbCategory {
+  id: number;
+  original_id?: number | null;
+  name: string;
+  slug: string;
+  parent_id: number;
+  parent_slug: string | null;
+  description: string;
+  image: string;
+  sort_order?: number;
+  product_count?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+const CATEGORIES_STORE_PATH = path.join(process.cwd(), 'src', 'data', 'categories-store.json');
+const BRANDS_STORE_PATH = path.join(process.cwd(), 'src', 'data', 'brands-store.json');
+
+function readLocalCategories(): DbCategory[] {
+  try {
+    if (!fs.existsSync(CATEGORIES_STORE_PATH)) return [];
+    return JSON.parse(fs.readFileSync(CATEGORIES_STORE_PATH, 'utf-8')) || [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalCategories(cats: DbCategory[]): void {
+  try {
+    fs.writeFileSync(CATEGORIES_STORE_PATH, JSON.stringify(cats, null, 2), 'utf-8');
+  } catch (e) {
+    console.error('Failed to write local categories store:', e);
+  }
+}
+
+export async function getDbCategories(): Promise<DbCategory[]> {
+  await ensureInit();
+  const pool = getPool();
+  if (pool) {
+    try {
+      const res = await pool.query(`
+        SELECT c.*,
+          (
+            SELECT COUNT(*) 
+            FROM nexsolia_products p 
+            WHERE p.categories::text ILIKE '%' || c.slug || '%'
+          ) AS product_count
+        FROM nexsolia_categories c
+        ORDER BY c.parent_id ASC, c.name ASC
+      `);
+      return res.rows.map((r: any) => ({
+        id: r.id,
+        original_id: r.original_id,
+        name: r.name,
+        slug: r.slug,
+        parent_id: Number(r.parent_id) || 0,
+        parent_slug: r.parent_slug || null,
+        description: r.description || '',
+        image: r.image || '',
+        sort_order: r.sort_order || 0,
+        product_count: parseInt(r.product_count || '0', 10),
+        created_at: r.created_at ? new Date(r.created_at).toISOString() : '',
+        updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : '',
+      }));
+    } catch (e) {
+      console.warn('PG getDbCategories error:', e);
+    }
+  }
+  return readLocalCategories();
+}
+
+export async function getDbCategoryById(id: number | string): Promise<DbCategory | null> {
+  await ensureInit();
+  const pool = getPool();
+  const numId = parseInt(String(id), 10);
+  if (pool && !isNaN(numId)) {
+    try {
+      const res = await pool.query(
+        `SELECT * FROM nexsolia_categories WHERE id = $1 OR original_id = $1 LIMIT 1`,
+        [numId]
+      );
+      if (res.rows.length > 0) {
+        const r = res.rows[0];
+        return {
+          id: r.id,
+          original_id: r.original_id,
+          name: r.name,
+          slug: r.slug,
+          parent_id: Number(r.parent_id) || 0,
+          parent_slug: r.parent_slug || null,
+          description: r.description || '',
+          image: r.image || '',
+          sort_order: r.sort_order || 0,
+          created_at: r.created_at ? new Date(r.created_at).toISOString() : '',
+          updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : '',
+        };
+      }
+    } catch {}
+  }
+  const local = readLocalCategories();
+  return local.find((c) => String(c.id) === String(id) || c.slug === String(id)) || null;
+}
+
+export async function createDbCategory(data: Partial<DbCategory>): Promise<DbCategory> {
+  await ensureInit();
+  const pool = getPool();
+  const name = (data.name || '').trim();
+  const slug = (
+    data.slug ||
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+  ).trim();
+  const parent_id = Number(data.parent_id) || 0;
+  let parent_slug = data.parent_slug || null;
+
+  if (parent_id > 0 && !parent_slug && pool) {
+    try {
+      const pRes = await pool.query(
+        `SELECT slug FROM nexsolia_categories WHERE id = $1 OR original_id = $1 LIMIT 1`,
+        [parent_id]
+      );
+      if (pRes.rows.length > 0) {
+        parent_slug = pRes.rows[0].slug;
+      }
+    } catch {}
+  }
+
+  if (pool) {
+    const res = await pool.query(
+      `INSERT INTO nexsolia_categories (name, slug, parent_id, parent_slug, description, image, sort_order, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+       RETURNING *`,
+      [
+        name,
+        slug,
+        parent_id,
+        parent_slug,
+        data.description || '',
+        data.image || '',
+        data.sort_order || 0,
+      ]
+    );
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      original_id: r.original_id,
+      name: r.name,
+      slug: r.slug,
+      parent_id: Number(r.parent_id) || 0,
+      parent_slug: r.parent_slug || null,
+      description: r.description || '',
+      image: r.image || '',
+      sort_order: r.sort_order || 0,
+      product_count: 0,
+      created_at: new Date(r.created_at).toISOString(),
+      updated_at: new Date(r.updated_at).toISOString(),
+    };
+  }
+
+  // Local fallback
+  const local = readLocalCategories();
+  const newId = local.length > 0 ? Math.max(...local.map((c) => c.id)) + 1 : 1;
+  const newCat: DbCategory = {
+    id: newId,
+    name,
+    slug,
+    parent_id,
+    parent_slug,
+    description: data.description || '',
+    image: data.image || '',
+    sort_order: data.sort_order || 0,
+    product_count: 0,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  local.push(newCat);
+  writeLocalCategories(local);
+  return newCat;
+}
+
+export async function updateDbCategory(
+  id: number | string,
+  data: Partial<DbCategory>
+): Promise<DbCategory | null> {
+  await ensureInit();
+  const pool = getPool();
+  const numId = parseInt(String(id), 10);
+
+  if (pool && !isNaN(numId)) {
+    const updates: string[] = ['updated_at = NOW()'];
+    const values: any[] = [];
+    let pIdx = 1;
+
+    if (data.name !== undefined) {
+      updates.push(`name = $${pIdx++}`);
+      values.push(data.name.trim());
+    }
+    if (data.slug !== undefined) {
+      updates.push(`slug = $${pIdx++}`);
+      values.push(data.slug.trim());
+    }
+    if (data.parent_id !== undefined) {
+      updates.push(`parent_id = $${pIdx++}`);
+      const pid = Number(data.parent_id) || 0;
+      values.push(pid);
+
+      let pslug = data.parent_slug || null;
+      if (pid > 0 && !pslug) {
+        const pRes = await pool.query(
+          `SELECT slug FROM nexsolia_categories WHERE id = $1 OR original_id = $1 LIMIT 1`,
+          [pid]
+        );
+        if (pRes.rows.length > 0) pslug = pRes.rows[0].slug;
+      }
+      updates.push(`parent_slug = $${pIdx++}`);
+      values.push(pslug);
+    }
+    if (data.description !== undefined) {
+      updates.push(`description = $${pIdx++}`);
+      values.push(data.description);
+    }
+    if (data.image !== undefined) {
+      updates.push(`image = $${pIdx++}`);
+      values.push(data.image);
+    }
+    if (data.sort_order !== undefined) {
+      updates.push(`sort_order = $${pIdx++}`);
+      values.push(data.sort_order);
+    }
+
+    values.push(numId);
+    const q = `UPDATE nexsolia_categories SET ${updates.join(', ')} WHERE id = $${pIdx} RETURNING *`;
+    const res = await pool.query(q, values);
+    if (res.rows.length === 0) return null;
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      original_id: r.original_id,
+      name: r.name,
+      slug: r.slug,
+      parent_id: Number(r.parent_id) || 0,
+      parent_slug: r.parent_slug || null,
+      description: r.description || '',
+      image: r.image || '',
+      sort_order: r.sort_order || 0,
+      created_at: new Date(r.created_at).toISOString(),
+      updated_at: new Date(r.updated_at).toISOString(),
+    };
+  }
+
+  const local = readLocalCategories();
+  const idx = local.findIndex((c) => c.id === numId);
+  if (idx === -1) return null;
+  const current = local[idx];
+  Object.assign(current, data, { updated_at: new Date().toISOString() });
+  writeLocalCategories(local);
+  return current;
+}
+
+export async function deleteDbCategory(id: number | string): Promise<boolean> {
+  await ensureInit();
+  const pool = getPool();
+  const numId = parseInt(String(id), 10);
+  if (pool && !isNaN(numId)) {
+    // Unlink secondary categories referencing this parent
+    await pool.query(
+      `UPDATE nexsolia_categories SET parent_id = 0, parent_slug = NULL WHERE parent_id = $1`,
+      [numId]
+    );
+    await pool.query(`DELETE FROM nexsolia_categories WHERE id = $1`, [numId]);
+    return true;
+  }
+  const local = readLocalCategories();
+  const idx = local.findIndex((c) => c.id === numId);
+  if (idx === -1) return false;
+  local.splice(idx, 1);
+  writeLocalCategories(local);
+  return true;
+}
+
+// ==========================================
+// BRAND MANAGEMENT
+// ==========================================
+export interface DbBrand {
+  id: number;
+  original_id?: number | null;
+  name: string;
+  slug: string;
+  logo: string;
+  description: string;
+  website: string;
+  sort_order?: number;
+  product_count?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+function readLocalBrands(): DbBrand[] {
+  try {
+    if (!fs.existsSync(BRANDS_STORE_PATH)) return [];
+    return JSON.parse(fs.readFileSync(BRANDS_STORE_PATH, 'utf-8')) || [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalBrands(brands: DbBrand[]): void {
+  try {
+    fs.writeFileSync(BRANDS_STORE_PATH, JSON.stringify(brands, null, 2), 'utf-8');
+  } catch (e) {
+    console.error('Failed to write local brands store:', e);
+  }
+}
+
+export async function getDbBrands(): Promise<DbBrand[]> {
+  await ensureInit();
+  const pool = getPool();
+  if (pool) {
+    try {
+      const res = await pool.query(`
+        SELECT b.*,
+          (
+            SELECT COUNT(*) 
+            FROM nexsolia_products p 
+            WHERE p.brands::text ILIKE '%' || b.slug || '%'
+          ) AS product_count
+        FROM nexsolia_brands b
+        ORDER BY b.name ASC
+      `);
+      return res.rows.map((r: any) => ({
+        id: r.id,
+        original_id: r.original_id,
+        name: r.name,
+        slug: r.slug,
+        logo: r.logo || '',
+        description: r.description || '',
+        website: r.website || '',
+        sort_order: r.sort_order || 0,
+        product_count: parseInt(r.product_count || '0', 10),
+        created_at: r.created_at ? new Date(r.created_at).toISOString() : '',
+        updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : '',
+      }));
+    } catch (e) {
+      console.warn('PG getDbBrands error:', e);
+    }
+  }
+  return readLocalBrands();
+}
+
+export async function getDbBrandById(id: number | string): Promise<DbBrand | null> {
+  await ensureInit();
+  const pool = getPool();
+  const numId = parseInt(String(id), 10);
+  if (pool && !isNaN(numId)) {
+    try {
+      const res = await pool.query(
+        `SELECT * FROM nexsolia_brands WHERE id = $1 LIMIT 1`,
+        [numId]
+      );
+      if (res.rows.length > 0) {
+        const r = res.rows[0];
+        return {
+          id: r.id,
+          original_id: r.original_id,
+          name: r.name,
+          slug: r.slug,
+          logo: r.logo || '',
+          description: r.description || '',
+          website: r.website || '',
+          sort_order: r.sort_order || 0,
+          created_at: r.created_at ? new Date(r.created_at).toISOString() : '',
+          updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : '',
+        };
+      }
+    } catch {}
+  }
+  const local = readLocalBrands();
+  return local.find((b) => String(b.id) === String(id) || b.slug === String(id)) || null;
+}
+
+export async function createDbBrand(data: Partial<DbBrand>): Promise<DbBrand> {
+  await ensureInit();
+  const pool = getPool();
+  const name = (data.name || '').trim();
+  const slug = (
+    data.slug ||
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+  ).trim();
+
+  if (pool) {
+    const res = await pool.query(
+      `INSERT INTO nexsolia_brands (name, slug, logo, description, website, sort_order, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+       RETURNING *`,
+      [
+        name,
+        slug,
+        data.logo || '',
+        data.description || '',
+        data.website || '',
+        data.sort_order || 0,
+      ]
+    );
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      original_id: r.original_id,
+      name: r.name,
+      slug: r.slug,
+      logo: r.logo || '',
+      description: r.description || '',
+      website: r.website || '',
+      sort_order: r.sort_order || 0,
+      product_count: 0,
+      created_at: new Date(r.created_at).toISOString(),
+      updated_at: new Date(r.updated_at).toISOString(),
+    };
+  }
+
+  const local = readLocalBrands();
+  const newId = local.length > 0 ? Math.max(...local.map((b) => b.id)) + 1 : 1;
+  const newBrand: DbBrand = {
+    id: newId,
+    name,
+    slug,
+    logo: data.logo || '',
+    description: data.description || '',
+    website: data.website || '',
+    sort_order: data.sort_order || 0,
+    product_count: 0,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  local.push(newBrand);
+  writeLocalBrands(local);
+  return newBrand;
+}
+
+export async function updateDbBrand(
+  id: number | string,
+  data: Partial<DbBrand>
+): Promise<DbBrand | null> {
+  await ensureInit();
+  const pool = getPool();
+  const numId = parseInt(String(id), 10);
+
+  if (pool && !isNaN(numId)) {
+    const updates: string[] = ['updated_at = NOW()'];
+    const values: any[] = [];
+    let pIdx = 1;
+
+    if (data.name !== undefined) {
+      updates.push(`name = $${pIdx++}`);
+      values.push(data.name.trim());
+    }
+    if (data.slug !== undefined) {
+      updates.push(`slug = $${pIdx++}`);
+      values.push(data.slug.trim());
+    }
+    if (data.logo !== undefined) {
+      updates.push(`logo = $${pIdx++}`);
+      values.push(data.logo);
+    }
+    if (data.description !== undefined) {
+      updates.push(`description = $${pIdx++}`);
+      values.push(data.description);
+    }
+    if (data.website !== undefined) {
+      updates.push(`website = $${pIdx++}`);
+      values.push(data.website);
+    }
+    if (data.sort_order !== undefined) {
+      updates.push(`sort_order = $${pIdx++}`);
+      values.push(data.sort_order);
+    }
+
+    values.push(numId);
+    const q = `UPDATE nexsolia_brands SET ${updates.join(', ')} WHERE id = $${pIdx} RETURNING *`;
+    const res = await pool.query(q, values);
+    if (res.rows.length === 0) return null;
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      original_id: r.original_id,
+      name: r.name,
+      slug: r.slug,
+      logo: r.logo || '',
+      description: r.description || '',
+      website: r.website || '',
+      sort_order: r.sort_order || 0,
+      created_at: new Date(r.created_at).toISOString(),
+      updated_at: new Date(r.updated_at).toISOString(),
+    };
+  }
+
+  const local = readLocalBrands();
+  const idx = local.findIndex((b) => b.id === numId);
+  if (idx === -1) return null;
+  const current = local[idx];
+  Object.assign(current, data, { updated_at: new Date().toISOString() });
+  writeLocalBrands(local);
+  return current;
+}
+
+export async function deleteDbBrand(id: number | string): Promise<boolean> {
+  await ensureInit();
+  const pool = getPool();
+  const numId = parseInt(String(id), 10);
+  if (pool && !isNaN(numId)) {
+    await pool.query(`DELETE FROM nexsolia_brands WHERE id = $1`, [numId]);
+    return true;
+  }
+  const local = readLocalBrands();
+  const idx = local.findIndex((b) => b.id === numId);
+  if (idx === -1) return false;
+  local.splice(idx, 1);
+  writeLocalBrands(local);
+  return true;
+}
+
+// ==========================================
+// REAL-TIME STOCK MANAGEMENT
+// ==========================================
+export async function updateDbProductStock(
+  idOrSlug: number | string,
+  data: { stock_count?: number; in_stock?: boolean; stock_text?: string }
+): Promise<{ success: boolean; product?: ProductItem; error?: string }> {
+  await ensureInit();
+  const pool = getPool();
+  const isNumeric = !isNaN(Number(idOrSlug));
+  const numId = isNumeric ? parseInt(String(idOrSlug), 10) : 0;
+  const slug = String(idOrSlug);
+
+  let newStockCount: number | undefined = undefined;
+  if (data.stock_count !== undefined) {
+    newStockCount = Math.max(0, parseInt(String(data.stock_count), 10) || 0);
+  }
+
+  let inStock: boolean | undefined = data.in_stock;
+  if (inStock === undefined && newStockCount !== undefined) {
+    inStock = newStockCount > 0;
+  }
+
+  let stockText = data.stock_text;
+  if (!stockText && inStock !== undefined) {
+    if (inStock) {
+      const count = newStockCount !== undefined ? newStockCount : 10;
+      stockText = count <= 5 ? `Only ${count} left in stock` : 'In stock';
+    } else {
+      stockText = 'Out of stock';
+    }
+  }
+
+  if (pool) {
+    try {
+      const updates: string[] = ['updated_at = NOW()'];
+      const values: any[] = [];
+      let pIdx = 1;
+
+      if (newStockCount !== undefined) {
+        updates.push(`stock_count = $${pIdx++}`);
+        values.push(newStockCount);
+      }
+      if (inStock !== undefined) {
+        updates.push(`in_stock = $${pIdx++}`);
+        values.push(inStock);
+      }
+      if (stockText !== undefined) {
+        updates.push(`stock_text = $${pIdx++}`);
+        values.push(stockText);
+      }
+
+      values.push(isNumeric ? numId : slug);
+      const whereField = isNumeric ? `id = $${pIdx}` : `slug = $${pIdx}`;
+      const q = `UPDATE nexsolia_products SET ${updates.join(', ')} WHERE ${whereField} RETURNING *`;
+      const res = await pool.query(q, values);
+
+      if (res.rows.length === 0) {
+        return { success: false, error: 'Product not found' };
+      }
+
+      const r = res.rows[0];
+      const prod: ProductItem = {
+        id: r.id,
+        original_id: r.original_id,
+        name: r.name,
+        slug: r.slug,
+        type: r.type,
+        sku: r.sku,
+        price: Number(r.price),
+        regular_price: Number(r.regular_price),
+        sale_price: r.sale_price ? Number(r.sale_price) : null,
+        currency_symbol: r.currency_symbol,
+        on_sale: r.on_sale,
+        discount_percent: r.discount_percent,
+        in_stock: r.in_stock,
+        stock_count: r.stock_count,
+        stock_text: r.stock_text,
+        primary_image: r.primary_image,
+        hover_image: r.hover_image,
+        gallery: typeof r.gallery === 'string' ? JSON.parse(r.gallery) : r.gallery,
+        categories: typeof r.categories === 'string' ? JSON.parse(r.categories) : r.categories,
+        brands: typeof r.brands === 'string' ? JSON.parse(r.brands) : r.brands,
+        short_description: r.short_description,
+        description: r.description,
+        attributes: typeof r.attributes === 'string' ? JSON.parse(r.attributes) : r.attributes,
+        created_at: new Date(r.created_at).toISOString(),
+        updated_at: new Date(r.updated_at).toISOString(),
+      };
+
+      return { success: true, product: prod };
+    } catch (e: any) {
+      return { success: false, error: e.message };
+    }
+  }
+
+  // Local fallback
+  const local = readLocalProducts();
+  const prod = local.find((p) => p.id === numId || p.slug === slug);
+  if (!prod) return { success: false, error: 'Product not found' };
+
+  if (newStockCount !== undefined) prod.stock_count = newStockCount;
+  if (inStock !== undefined) prod.in_stock = inStock;
+  if (stockText !== undefined) prod.stock_text = stockText;
+  prod.updated_at = new Date().toISOString();
+  writeLocalProducts(local);
+  return { success: true, product: prod };
+}
+
+export async function getDbProductLiveStock(idOrSlug: string | number): Promise<{
+  id: number;
+  slug: string;
+  in_stock: boolean;
+  stock_count: number;
+  stock_text: string;
+} | null> {
+  const pool = getPool();
+  const isNum = !isNaN(Number(idOrSlug));
+  if (pool) {
+    try {
+      const q = isNum
+        ? `SELECT id, slug, in_stock, stock_count, stock_text FROM nexsolia_products WHERE id = $1 LIMIT 1`
+        : `SELECT id, slug, in_stock, stock_count, stock_text FROM nexsolia_products WHERE slug = $1 LIMIT 1`;
+      const res = await pool.query(q, [
+        isNum ? parseInt(String(idOrSlug), 10) : String(idOrSlug),
+      ]);
+      if (res.rows.length > 0) {
+        const r = res.rows[0];
+        return {
+          id: r.id,
+          slug: r.slug,
+          in_stock: Boolean(r.in_stock),
+          stock_count: Number(r.stock_count) || 0,
+          stock_text: r.stock_text || (r.in_stock ? 'In stock' : 'Out of stock'),
+        };
+      }
+    } catch {}
+  }
+  const local = readLocalProducts();
+  const p = local.find(
+    (x) => String(x.id) === String(idOrSlug) || x.slug === String(idOrSlug)
+  );
+  if (p) {
+    return {
+      id: p.id,
+      slug: p.slug,
+      in_stock: Boolean(p.in_stock),
+      stock_count: Number(p.stock_count) || 0,
+      stock_text: p.stock_text || (p.in_stock ? 'In stock' : 'Out of stock'),
+    };
+  }
+  return null;
+}
+

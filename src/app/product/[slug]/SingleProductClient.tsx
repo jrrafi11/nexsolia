@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/catalog";
 
@@ -34,6 +34,26 @@ export default function SingleProductClient({
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"desc" | "specs" | "shipping">("desc");
+  const [liveStock, setLiveStock] = useState<{
+    in_stock: boolean;
+    stock_count: number;
+    stock_text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/products/${product.id}/stock`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.stock) {
+          setLiveStock(data.stock);
+        }
+      })
+      .catch(() => {});
+  }, [product.id]);
+
+  const isCurrentlyInStock = liveStock !== null ? liveStock.in_stock : product.inStock;
+  const currentStockCount = liveStock !== null ? liveStock.stock_count : (product as any).stock_count ?? (product as any).stockCount ?? 10;
+  const currentStockText = liveStock !== null ? liveStock.stock_text : product.stockText;
 
   const primaryCategory = product.categories[0];
 
@@ -187,44 +207,83 @@ export default function SingleProductClient({
                           <span className="woo-warranty-text">1 Year Official Nexsolia Warranty</span>
                         </div>
 
-                        {/* Stock */}
-                        <p className={`stock ${product.inStock ? "in-stock" : "out-of-stock"}`}>
-                          {product.stockText}
-                        </p>
+                        {/* Real-Time Stock Status */}
+                        <div className="my-2 flex items-center gap-2">
+                          <p className={`stock ${isCurrentlyInStock ? "in-stock" : "out-of-stock"}`} style={{ margin: 0 }}>
+                            {currentStockText}
+                          </p>
+                          {isCurrentlyInStock && currentStockCount <= 5 && currentStockCount > 0 && (
+                            <span className="text-[11px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                              Low Stock: Only {currentStockCount} left!
+                            </span>
+                          )}
+                          {isCurrentlyInStock && currentStockCount > 5 && (
+                            <span className="text-[11px] font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                              {currentStockCount} units available
+                            </span>
+                          )}
+                        </div>
 
                         {/* Cart & Quantity */}
                         <form className="cart" onSubmit={(e) => e.preventDefault()}>
-                          <div className="quantity">
-                            <button
-                              type="button"
-                              className="minus btn"
-                              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                            >
-                              -
-                            </button>
-                            <input
-                              type="number"
-                              className="input-text qty text"
-                              value={quantity}
-                              onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-                              min="1"
-                            />
-                            <button
-                              type="button"
-                              className="plus btn"
-                              onClick={() => setQuantity((q) => q + 1)}
-                            >
-                              +
-                            </button>
-                          </div>
+                          {isCurrentlyInStock ? (
+                            <>
+                              <div className="quantity">
+                                <button
+                                  type="button"
+                                  className="minus btn"
+                                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                                >
+                                  -
+                                </button>
+                                <input
+                                  type="number"
+                                  className="input-text qty text"
+                                  value={quantity}
+                                  onChange={(e) =>
+                                    setQuantity(
+                                      Math.min(
+                                        currentStockCount,
+                                        Math.max(1, Number(e.target.value) || 1)
+                                      )
+                                    )
+                                  }
+                                  min="1"
+                                  max={currentStockCount}
+                                />
+                                <button
+                                  type="button"
+                                  className="plus btn"
+                                  onClick={() =>
+                                    setQuantity((q) =>
+                                      Math.min(currentStockCount, q + 1)
+                                    )
+                                  }
+                                >
+                                  +
+                                </button>
+                              </div>
 
-                          <button
-                            type="button"
-                            className="single_add_to_cart_button button alt"
-                            onClick={handleWhatsAppQuote}
-                          >
-                            Order / Inquire via WhatsApp
-                          </button>
+                              <button
+                                type="button"
+                                className="single_add_to_cart_button button alt"
+                                onClick={handleWhatsAppQuote}
+                              >
+                                Order / Inquire via WhatsApp
+                              </button>
+                            </>
+                          ) : (
+                            <div className="w-full p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold flex items-center justify-between">
+                              <span>Currently Out of Stock in Warehouse</span>
+                              <button
+                                type="button"
+                                onClick={handleWhatsAppQuote}
+                                className="text-[#02A5F2] hover:underline font-bold"
+                              >
+                                Request Restock Notice →
+                              </button>
+                            </div>
+                          )}
                         </form>
 
                         <div style={{ marginTop: "12px" }}>

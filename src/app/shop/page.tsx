@@ -1,11 +1,10 @@
 import React, { Suspense } from "react";
 import AuraShopArchive from "@/components/shop/AuraShopArchive";
 import {
-  getAllBrands,
   getMainShopSubcatCards,
   getShopSidebarCategoryTree,
 } from "@/lib/catalog";
-import { getAllShopProducts } from "@/lib/db";
+import { getAllShopProducts, getDbBrands } from "@/lib/db";
 
 interface ShopPageProps {
   searchParams: Promise<{ s?: string; filter_brand?: string; brand?: string }>;
@@ -48,9 +47,18 @@ function ShopArchiveSkeleton() {
 
 async function ShopContent({ searchParams }: ShopPageProps) {
   const sp = await searchParams;
-  // Fetch real product data and images directly from dedicated PostgreSQL database
-  const products = await getAllShopProducts();
-  const brands = getAllBrands();
+  // Fetch real product data and brands directly from dedicated PostgreSQL database
+  const [products, dbBrands] = await Promise.all([
+    getAllShopProducts(),
+    getDbBrands(),
+  ]);
+
+  const brands = dbBrands.map((b) => ({
+    id: b.id,
+    name: b.name,
+    slug: b.slug,
+    count: b.product_count || 0,
+  }));
   const mainCards = getMainShopSubcatCards();
   const sidebarTree = getShopSidebarCategoryTree();
 

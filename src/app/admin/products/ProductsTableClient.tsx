@@ -92,7 +92,7 @@ export default function ProductsTableClient({
     const nextStatus = !prod.in_stock;
     setUpdatingId(prod.id);
     try {
-      const res = await fetch(`/api/admin/products/${prod.id}`, {
+      const res = await fetch(`/api/admin/products/${prod.id}/stock`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -108,6 +108,36 @@ export default function ProductsTableClient({
       }
     } catch (e) {
       console.error("Failed to update stock", e);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const adjustStock = async (
+    prod: ProductItem,
+    delta: number,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    const newCount = Math.max(0, (prod.stock_count || 0) + delta);
+    setUpdatingId(prod.id);
+    try {
+      const res = await fetch(`/api/admin/products/${prod.id}/stock`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stock_count: newCount,
+          in_stock: newCount > 0,
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.product) {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === prod.id ? data.product : p))
+        );
+      }
+    } catch (e) {
+      console.error("Failed to adjust stock", e);
     } finally {
       setUpdatingId(null);
     }
@@ -325,29 +355,57 @@ export default function ProductsTableClient({
                         )}
                       </td>
 
-                      {/* Stock Status & Quick Toggle */}
+                      {/* Stock Status & Real-Time Adjuster */}
                       <td className="p-4">
-                        <button
-                          onClick={() => toggleStock(prod)}
-                          disabled={isUpdating}
-                          className="flex items-center gap-2 group/btn text-left"
-                          title="Click to toggle stock status"
-                        >
-                          {prod.in_stock ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 group-hover/btn:bg-emerald-500/20 transition-colors">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>In Stock ({prod.stock_count})</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => toggleStock(prod)}
+                            disabled={isUpdating}
+                            className="flex items-center gap-2 group/btn text-left"
+                            title="Click to toggle stock status"
+                          >
+                            {prod.in_stock ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 group-hover/btn:bg-emerald-500/20 transition-colors">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>In Stock</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30 group-hover/btn:bg-rose-500/20 transition-colors">
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Out of Stock</span>
+                              </span>
+                            )}
+                          </button>
+
+                          {/* Quick +/- Stock Quantity Adjuster */}
+                          <div className="flex items-center gap-0.5 bg-slate-900 border border-slate-700/80 rounded-lg p-0.5">
+                            <button
+                              type="button"
+                              onClick={(e) => adjustStock(prod, -1, e)}
+                              disabled={isUpdating || (prod.stock_count || 0) <= 0}
+                              className="w-5 h-5 flex items-center justify-center rounded text-xs text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent"
+                              title="Decrease stock by 1"
+                            >
+                              -
+                            </button>
+                            <span className="text-[11px] font-mono px-1 font-semibold text-slate-200">
+                              {prod.stock_count || 0}
                             </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30 group-hover/btn:bg-rose-500/20 transition-colors">
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Out of Stock</span>
-                            </span>
-                          )}
+                            <button
+                              type="button"
+                              onClick={(e) => adjustStock(prod, 1, e)}
+                              disabled={isUpdating}
+                              className="w-5 h-5 flex items-center justify-center rounded text-xs text-slate-400 hover:text-white hover:bg-slate-800"
+                              title="Increase stock by 1"
+                            >
+                              +
+                            </button>
+                          </div>
+
                           {isUpdating && (
                             <RefreshCw className="w-3.5 h-3.5 text-slate-400 animate-spin" />
                           )}
-                        </button>
+                        </div>
                       </td>
 
                       {/* Actions */}
