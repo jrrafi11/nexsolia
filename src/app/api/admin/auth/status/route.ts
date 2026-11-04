@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isRequestAdminAuthenticated } from "@/lib/auth";
+import {
+  getSessionFromRequest,
+  ROLE_PERMISSIONS,
+  ROLE_LABELS,
+} from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
-  const authenticated = isRequestAdminAuthenticated(req);
-  return NextResponse.json({ authenticated });
+  const session = getSessionFromRequest(req);
+  if (!session) {
+    return NextResponse.json({ authenticated: false });
+  }
+
+  return NextResponse.json({
+    authenticated: true,
+    user: session,
+    permissions: ROLE_PERMISSIONS[session.role],
+    roleMeta: ROLE_LABELS[session.role],
+  });
 }

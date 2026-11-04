@@ -66,7 +66,7 @@ let pool: Pool | null = null;
 let pgConnected = false;
 let initPromise: Promise<void> | null = null;
 
-function getPool(): Pool | null {
+export function getPool(): Pool | null {
   if (pool) return pool;
   const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:nexsolia_db_pass_2026@127.0.0.1:5434/nexsolia_db';
   try {
@@ -486,7 +486,7 @@ function writeLocalOrders(orders: Order[]) {
 }
 
 // Ensure init runs once
-async function ensureInit() {
+export async function ensureInit() {
   if (!initPromise) {
     initPromise = initDatabase().then(() => { });
   }
