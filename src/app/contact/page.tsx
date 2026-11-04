@@ -14,11 +14,11 @@ const CONTACT_I18N = {
     directTitle: "Talk to a NEXSOLIA Engineer Today",
     directDesc:
       "Message us on WhatsApp or call directly for instant BDT pricing, retrofit compatibility checks, or industrial IoT scoping.",
-    waSub: "WhatsApp — Instant Reply (Dhaka Team)",
+    waSub: "WhatsApp — Instant Reply (+880 1674-873955)",
     telSub: "Direct Hotlines (Bangladesh)",
     emailSub: "Email",
-    hqSub: "Service Coverage & Hours",
-    hqTitle: "Gulshan • Banani • Baridhara • Dhanmondi • Uttara, Dhaka",
+    hqSub: "Office Address & Hours",
+    hqTitle: "House 860-861 (Level 1), Road 12, Avenue 3, Mirpur DOHS, Pallabi, Dhaka-1216, Bangladesh",
     hqHours: "Sat – Thu: 10:00 AM – 7:00 PM BST · Friday by Appointment",
     receivedTitle: "Consultation Request Received!",
     receivedDesc:
@@ -69,11 +69,11 @@ const CONTACT_I18N = {
     directTitle: "আজই আমাদের ইঞ্জিনিয়ারের সাথে কথা বলুন",
     directDesc:
       "হোয়াটসঅ্যাপে আপনার ফ্লোর প্ল্যান বা রুমের তথ্য পাঠান অথবা সরাসরি কল করে তাৎক্ষণিক বাজেট ও টেকনিক্যাল পরামর্শ নিন।",
-    waSub: "হোয়াটসঅ্যাপ — দ্রুত উত্তর (ঢাকা টিম)",
+    waSub: "হোয়াটসঅ্যাপ — দ্রুত উত্তর (+880 1674-873955)",
     telSub: "হটলাইন নম্বর (বাংলাদেশ)",
     emailSub: "ইমেইল",
-    hqSub: "সার্ভিস এরিয়া ও কর্মঘণ্টা",
-    hqTitle: "গুলশান • বনানী • বারিধারা • ধানমন্ডি • উত্তরা, ঢাকা",
+    hqSub: "অফিস ঠিকানা ও কর্মঘণ্টা",
+    hqTitle: "হাউস ৮৬০-৮৬১ (লেভেল ১), রোড ১২, এভিনিউ ৩, মিরপুর ডিওএইচএস, পল্লবী, ঢাকা-১২১৬, বাংলাদেশ",
     hqHours: "শনি – বৃহস্পতি: সকাল ১০:০০ – সন্ধ্যা ৭:০০ · শুক্রবার অ্যাপয়েন্টমেন্ট ভিত্তিক",
     receivedTitle: "আপনার রিকোয়েস্ট সফলভাবে গৃহীত হয়েছে!",
     receivedDesc:
@@ -173,7 +173,7 @@ export default function ContactPage() {
 
               <div className="space-y-3.5">
                 <a
-                  href="https://wa.me/8801711000000"
+                  href="https://wa.me/8801674873955"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-2xl bg-white/10 hover:bg-[#0877E8] transition"
@@ -186,15 +186,12 @@ export default function ContactPage() {
                       {t.waSub}
                     </div>
                     <div className="text-base font-extrabold">
-                      +880 1711-000000
+                      +880 1674-873955
                     </div>
                   </div>
                 </a>
 
-                <a
-                  href="tel:+8801711000000"
-                  className="flex items-center gap-4 p-4 rounded-2xl bg-white/10 hover:bg-white/15 transition"
-                >
+                <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/10 hover:bg-white/15 transition">
                   <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center font-black text-[#02A5F2] shrink-0">
                     TEL
                   </div>
@@ -202,11 +199,17 @@ export default function ContactPage() {
                     <div className="text-xs text-white/70 font-semibold">
                       {t.telSub}
                     </div>
-                    <div className="text-base font-extrabold">
-                      +880 1711-000000 / +880 1811-000000
+                    <div className="text-base font-extrabold flex flex-wrap items-center gap-x-2">
+                      <a href="tel:+8801674873955" className="hover:text-[#02A5F2] transition">
+                        +880 1674-873955
+                      </a>
+                      <span className="text-white/40">/</span>
+                      <a href="tel:+8801789825487" className="hover:text-[#02A5F2] transition">
+                        +880 1789-825487
+                      </a>
                     </div>
                   </div>
-                </a>
+                </div>
 
                 <a
                   href="mailto:hello@nexsolia.com"
@@ -225,20 +228,25 @@ export default function ContactPage() {
                   </div>
                 </a>
 
-                <div className="flex items-center gap-4 p-4 rounded-2xl bg-white/10">
-                  <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center font-black text-[#02A5F2] shrink-0">
-                    BD
+                <a
+                  href="https://maps.google.com/?q=Mirpur+DOHS+Road+12+Avenue+3+Dhaka+1216+Bangladesh"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-start gap-4 p-4 rounded-2xl bg-white/10 hover:bg-white/15 transition"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center font-black text-[#02A5F2] shrink-0 mt-0.5">
+                    HQ
                   </div>
                   <div>
                     <div className="text-xs text-white/70 font-semibold">
                       {t.hqSub}
                     </div>
-                    <div className="text-sm font-extrabold">{t.hqTitle}</div>
-                    <div className="text-xs text-white/60 mt-0.5">
+                    <div className="text-sm font-extrabold leading-snug">{t.hqTitle}</div>
+                    <div className="text-xs text-white/60 mt-1">
                       {t.hqHours}
                     </div>
                   </div>
-                </div>
+                </a>
               </div>
             </div>
           </div>

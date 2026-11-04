@@ -61,7 +61,7 @@ export default function SingleProductClient({
     const text = encodeURIComponent(
       `Hello Nexsolia, I would like to inquire about: ${product.name} (SKU: ${product.sku}).`
     );
-    window.open(`https://wa.me/8801753482155?text=${text}`, "_blank");
+    window.open(`https://wa.me/8801674873955?text=${text}`, "_blank");
   };
 
   return (

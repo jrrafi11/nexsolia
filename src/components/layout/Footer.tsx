@@ -35,9 +35,9 @@ const FOOTER_I18N = {
       "Dhaka & Nationwide Engineering SLA",
     ],
     contactTitle: "Contact Us (Bangladesh)",
-    waTag: "WhatsApp (Dhaka Team)",
-    addressLine1: "Gulshan • Banani • Baridhara • Dhanmondi • Uttara",
-    addressLine2: "Dhaka, Bangladesh (Nationwide Service in Chattogram & Sylhet)",
+    waTag: "WhatsApp (Instant Support)",
+    addressLine1: "House 860-861 (Level 1), Road 12, Avenue 3",
+    addressLine2: "Mirpur DOHS, Pallabi, Dhaka-1216, Bangladesh",
     payLabel: "Accepted in Bangladesh",
     openNow: "Open Now (BDT Time)",
     closedNow: "Closed Now",
@@ -72,9 +72,9 @@ const FOOTER_I18N = {
       "ঢাকা ও সারা দেশে ইঞ্জিনিয়ারিং সাপোর্ট",
     ],
     contactTitle: "যোগাযোগ (বাংলাদেশ)",
-    waTag: "হোয়াটসঅ্যাপ (ঢাকা টিম)",
-    addressLine1: "গুলশান • বনানী • বারিধারা • ধানমন্ডি • উত্তরা",
-    addressLine2: "ঢাকা, বাংলাদেশ (চট্টগ্রাম, সিলেট ও গাজীপুরে সার্ভিস সুবিধা)",
+    waTag: "হোয়াটসঅ্যাপ (সরাসরি সাপোর্ট)",
+    addressLine1: "হাউস ৮৬০-৮৬১ (লেভেল ১), রোড ১২, এভিনিউ ৩",
+    addressLine2: "মিরপুর ডিওএইচএস, পল্লবী, ঢাকা-১২১৬, বাংলাদেশ",
     payLabel: "পেমেন্ট মাধ্যম",
     openNow: "এখন খোলা আছে",
     closedNow: "এখন বন্ধ",
@@ -204,7 +204,7 @@ export default function Footer() {
               </a>
 
               <a
-                href="https://wa.me/8801711000000"
+                href="https://wa.me/8801674873955"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
@@ -295,11 +295,11 @@ export default function Footer() {
               <div className="af-ci-body">
                 <a
                   className="af-tel"
-                  href="https://wa.me/8801711000000"
+                  href="https://wa.me/8801674873955"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  +880 1711-000000
+                  +880 1674-873955
                 </a>
                 <span className="af-wa-tag">{t.waTag}</span>
               </div>
@@ -321,11 +321,11 @@ export default function Footer() {
                 </svg>
               </div>
               <div className="af-ci-body">
-                <a className="af-tel is-alt" href="tel:+8801711000000">
-                  +880 1711-000000
+                <a className="af-tel is-alt" href="tel:+8801674873955">
+                  +880 1674-873955
                 </a>
-                <a className="af-tel is-alt" href="tel:+8801811000000">
-                  +880 1811-000000
+                <a className="af-tel is-alt" href="tel:+8801789825487">
+                  +880 1789-825487
                 </a>
               </div>
             </div>
@@ -373,7 +373,7 @@ export default function Footer() {
                 <address>
                   <a
                     className="af-addr"
-                    href="https://maps.google.com/?q=Dhaka,Bangladesh"
+                    href="https://maps.google.com/?q=Mirpur+DOHS+Road+12+Avenue+3+Dhaka+1216+Bangladesh"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
