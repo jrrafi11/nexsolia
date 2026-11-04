@@ -1301,3 +1301,4 @@ export default function CategoriesClient() {
     </div>
   );
 }
+

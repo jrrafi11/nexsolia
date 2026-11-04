@@ -7,7 +7,9 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "db:seed": "node src/scripts/seed-postgres.mjs"
+    "db:seed": "node src/scripts/seed-postgres.mjs",
+    "media:download": "node src/scripts/download-all-media.mjs",
+    "media:update-urls": "node src/scripts/update-media-urls.mjs"
   },
   "dependencies": {
     "@types/pg": "^8.23.1",
