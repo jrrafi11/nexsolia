@@ -64,7 +64,7 @@ function getLiveProducts(): CatalogProduct[] {
             price: Number(p.price) || 0,
             regularPrice: Number(p.regular_price ?? p.regularPrice ?? p.price) || 0,
             salePrice: Number(p.sale_price ?? p.salePrice ?? 0),
-            currencySymbol: p.currency_symbol || p.currencySymbol || "৳",
+            currencySymbol: (p.currency_symbol && p.currency_symbol !== "EGP") ? p.currency_symbol : (p.currencySymbol && p.currencySymbol !== "EGP") ? p.currencySymbol : "৳",
             priceRange: null,
             onSale: !!(p.on_sale ?? p.onSale),
             discountPercent: Number(p.discount_percent ?? p.discountPercent ?? 0),

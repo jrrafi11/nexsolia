@@ -125,3 +125,4 @@ main().catch(err => {
   console.error('Fatal error in updater:', err);
   process.exit(1);
 });
+

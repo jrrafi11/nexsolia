@@ -136,7 +136,7 @@ async function main() {
           price,
           regularPrice,
           salePrice,
-          item.currencySymbol || '৳',
+          item.currencySymbol && item.currencySymbol !== 'EGP' ? item.currencySymbol : '৳',
           onSale,
           discountPercent,
           inStock,

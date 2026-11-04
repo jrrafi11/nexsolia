@@ -245,7 +245,7 @@ async function seedPostgres(client: any) {
         p.price || 0,
         p.regular_price || p.price || 0,
         p.sale_price || null,
-        p.currency_symbol || '৳',
+        p.currency_symbol && p.currency_symbol !== 'EGP' ? p.currency_symbol : '৳',
         p.on_sale || false,
         p.discount_percent || 0,
         p.in_stock ?? true,
@@ -338,7 +338,7 @@ function loadCatalogMerged(): ProductItem[] {
       price,
       regular_price: regularPrice,
       sale_price: salePrice,
-      currency_symbol: item.currencySymbol || '৳',
+      currency_symbol: item.currencySymbol && item.currencySymbol !== 'EGP' ? item.currencySymbol : '৳',
       on_sale: onSale,
       discount_percent: discountPercent,
       in_stock: inStock,
@@ -779,6 +779,12 @@ export function toCatalogProduct(r: any): CatalogProductItem {
   const rawAttrs = Array.isArray(r.attributes) ? r.attributes : (typeof r.attributes === 'string' ? JSON.parse(r.attributes || '[]') : []);
   const attrLabels = rawAttrs.map((a: any) => a.name || a.terms?.[0] || String(a));
 
+  const currencySym = (r.currency_symbol && r.currency_symbol !== 'EGP') 
+    ? r.currency_symbol 
+    : (r.currencySymbol && r.currencySymbol !== 'EGP') 
+      ? r.currencySymbol 
+      : '৳';
+
   return {
     id: Number(r.id),
     name: r.name || '',
@@ -788,7 +794,7 @@ export function toCatalogProduct(r: any): CatalogProductItem {
     price,
     regularPrice,
     salePrice,
-    currencySymbol: r.currency_symbol || r.currencySymbol || '৳',
+    currencySymbol: currencySym,
     priceRange: null,
     onSale,
     discountPercent,
@@ -807,7 +813,7 @@ export function toCatalogProduct(r: any): CatalogProductItem {
     discount_percent: discountPercent,
     in_stock: inStock,
     stock_text: r.stock_text || r.stockText || (inStock ? 'In stock' : 'Out of stock'),
-    currency_symbol: r.currency_symbol || r.currencySymbol || '৳',
+    currency_symbol: currencySym,
   };
 }
 
@@ -942,7 +948,7 @@ export async function createProduct(data: Partial<ProductItem>): Promise<Product
     price: Number(data.price) || 0,
     regular_price: Number(data.regular_price) || Number(data.price) || 0,
     sale_price: data.sale_price ? Number(data.sale_price) : null,
-    currency_symbol: data.currency_symbol || '৳',
+    currency_symbol: data.currency_symbol && data.currency_symbol !== 'EGP' ? data.currency_symbol : '৳',
     on_sale: !!data.on_sale,
     discount_percent: data.discount_percent || 0,
     in_stock: data.in_stock ?? true,
