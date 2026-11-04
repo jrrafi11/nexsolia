@@ -127,3 +127,4 @@ main().catch(err => {
   console.error('Fatal error in migration:', err);
   process.exit(1);
 });
+

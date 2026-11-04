@@ -62,8 +62,8 @@ const CATALOG_LITE_PATH = path.join(process.cwd(), 'src', 'data', 'aura-catalog-
 const CATALOG_DETAILS_PATH = path.join(process.cwd(), 'src', 'data', 'aura-product-details.json');
 
 // Initialize PG Pool
-let pool: Pool | null = null;
-let pgConnected = false;
+export let pool: Pool | null = null;
+export let pgConnected = false;
 let initPromise: Promise<void> | null = null;
 
 export function getPool(): Pool | null {

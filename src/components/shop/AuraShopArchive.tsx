@@ -8,6 +8,7 @@ import type {
   CatalogProduct,
   SidebarCategoryTreeItem,
 } from "@/lib/catalog";
+import { cleanQuery, maxWordSimilarity } from "@/lib/search-utils";
 
 interface BreadcrumbItem {
   label: string;
@@ -99,14 +100,63 @@ export default function AuraShopArchive({
     let list = [...products];
 
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q) ||
-          p.categories.some((c) => c.name.toLowerCase().includes(q)) ||
-          p.brands.some((b) => b.name.toLowerCase().includes(q))
-      );
+      const q = cleanQuery(searchQuery).toLowerCase();
+      const tokens = q.split(/\s+/).filter(Boolean);
+
+      const scoredList: { product: CatalogProduct; score: number }[] = [];
+
+      for (const p of list) {
+        const pName = p.name.toLowerCase();
+        const pSku = p.sku.toLowerCase();
+        const pCats = p.categories.map((c) => c.name.toLowerCase()).join(" ");
+        const pBrands = p.brands.map((b) => b.name.toLowerCase()).join(" ");
+        const haystack = `${pName} ${pSku} ${pCats} ${pBrands}`;
+
+        let score = 0;
+        if (pName === q) score += 300;
+        else if (pName.startsWith(q)) score += 150;
+        else if (pName.includes(q)) score += 80;
+
+        if (pSku === q) score += 200;
+        else if (pSku.includes(q)) score += 60;
+
+        if (haystack.includes(q)) score += 50;
+
+        let tokensMatched = 0;
+        for (const token of tokens) {
+          if (pName.includes(token)) {
+            score += 40;
+            tokensMatched++;
+          } else if (pSku.includes(token)) {
+            score += 30;
+            tokensMatched++;
+          } else if (pCats.includes(token) || pBrands.includes(token)) {
+            score += 25;
+            tokensMatched++;
+          } else {
+            // High-precision fuzzy word similarity for typo tolerance
+            const sim = maxWordSimilarity(token, haystack);
+            if (sim >= 0.45) {
+              score += sim * 30;
+              tokensMatched++;
+            }
+          }
+        }
+
+        if (tokensMatched === tokens.length) score += 30;
+        if (p.inStock) score += 10;
+
+        if (tokensMatched > 0 && score >= 25) {
+          scoredList.push({ product: p, score });
+        }
+      }
+
+      if (sortBy === "menu_order") {
+        scoredList.sort((a, b) => b.score - a.score || (b.product.inStock ? 1 : 0) - (a.product.inStock ? 1 : 0));
+        list = scoredList.map((item) => item.product);
+      } else {
+        list = scoredList.map((item) => item.product);
+      }
     }
 
     if (selectedBrand) {
@@ -502,12 +552,86 @@ export default function AuraShopArchive({
             </div>
           </div>
 
-          {/* ======================== PRODUCTS GRID ======================== */}
-          <div className="wd-products-element">
-            <div
-              className="products wd-products wd-grid-g grid-columns-3 elements-grid pagination-pagination"
-              data-columns="3"
-            >
+          {/* Active Search Notification */}
+          {searchQuery && (
+            <div className="mb-6 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <span className="text-[#02A5F2]">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </span>
+                <span className="text-sm text-slate-300">
+                  Search results for: <strong className="text-white">&quot;{searchQuery}&quot;</strong>{" "}
+                  <span className="text-xs text-slate-400">({filteredProducts.length} items found)</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSearchInput("");
+                  setCurrentPage(1);
+                  if (typeof window !== "undefined") {
+                    const u = new URL(window.location.href);
+                    u.searchParams.delete("s");
+                    u.searchParams.delete("q");
+                    u.searchParams.delete("search");
+                    window.history.replaceState({}, "", u.pathname + (u.search ? u.search : ""));
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors"
+              >
+                Clear Search ✕
+              </button>
+            </div>
+          )}
+
+          {filteredProducts.length === 0 ? (
+            <div className="py-16 px-4 text-center space-y-4 bg-slate-900/40 rounded-3xl border border-slate-800/60 my-6">
+              <div className="w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700/80 text-slate-400 flex items-center justify-center mx-auto">
+                <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                  <path d="m8 11 6 0" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-bold text-white">No products match your search</h3>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                We couldn&apos;t find any smart products matching &quot;{searchQuery}&quot;. Try searching for &apos;lock&apos;, &apos;camera&apos;, &apos;switch&apos;, or &apos;sensor&apos;.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchInput("");
+                    setSelectedBrand("");
+                    setAppliedPriceRange(null);
+                    setCurrentPage(1);
+                    if (typeof window !== "undefined") {
+                      const u = new URL(window.location.href);
+                      u.searchParams.delete("s");
+                      u.searchParams.delete("q");
+                      u.searchParams.delete("search");
+                      u.searchParams.delete("filter_brand");
+                      u.searchParams.delete("brand");
+                      window.history.replaceState({}, "", u.pathname + (u.search ? u.search : ""));
+                    }
+                  }}
+                  className="px-5 py-2.5 rounded-full bg-[#02A5F2] hover:bg-[#02A5F2]/90 text-white text-xs font-semibold transition-all shadow-lg shadow-[#02A5F2]/20"
+                >
+                  View All Products
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="wd-products-element">
+              <div
+                className="products wd-products wd-grid-g grid-columns-3 elements-grid pagination-pagination"
+                data-columns="3"
+              >
               {paginatedProducts.map((product, idx) => {
                 const hasLabels =
                   (product.onSale && product.discountPercent > 0) || !product.inStock;
@@ -801,6 +925,7 @@ export default function AuraShopArchive({
               </div>
             )}
           </div>
+          )}
         </div>
       </main>
     </div>

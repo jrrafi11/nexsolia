@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
+import HeaderSearchModal from "@/components/search/HeaderSearchModal";
 
 interface MegaCategory {
   title: { en: string; bn: string };
@@ -643,8 +644,20 @@ function HeaderInner() {
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   if (pathname?.startsWith("/admin")) {
     return null;
@@ -938,16 +951,21 @@ function HeaderInner() {
                 <div className="whb-column whb-col-right whb-column10 whb-visible-lg">
                   <div
                     className="wd-header-search wd-tools-element"
-                    title={lang === "en" ? "Search" : "অনুসন্ধান"}
+                    title={lang === "en" ? "Search (Ctrl+K)" : "অনুসন্ধান (Ctrl+K)"}
                   >
-                    <Link href="/solutions" aria-label="Search">
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(true)}
+                      aria-label="Search products"
+                      className="inline-flex items-center justify-center p-0 bg-transparent border-0 text-inherit cursor-pointer hover:text-[#02A5F2] transition-colors"
+                    >
                       <span className="wd-tools-icon">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                           <path d="m21 21-4.34-4.34" />
                           <circle cx="11" cy="11" r="8" />
                         </svg>
                       </span>
-                    </Link>
+                    </button>
                   </div>
 
                   <div
@@ -1161,6 +1179,27 @@ function HeaderInner() {
                 >
                   <button
                     type="button"
+                    onClick={() => setSearchOpen(true)}
+                    aria-label="Search products"
+                    style={{
+                      padding: "5px 7px",
+                      borderRadius: "999px",
+                      border: "1px solid rgba(255,255,255,0.22)",
+                      background: "rgba(255,255,255,0.08)",
+                      color: "#fff",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="m21 21-4.3-4.3" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
                     onClick={toggleLang}
                     style={{
                       padding: "4px 8px",
@@ -1245,6 +1284,41 @@ function HeaderInner() {
             </div>
           </div>
 
+          {/* Quick Search in Mobile Drawer */}
+          <button
+            type="button"
+            onClick={() => {
+              setDrawerOpen(false);
+              setSearchOpen(true);
+            }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              width: "100%",
+              padding: "10px 14px",
+              margin: "12px 0 16px",
+              borderRadius: "14px",
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.12)",
+              color: "#94a3b8",
+              fontSize: "13px",
+              cursor: "pointer",
+              textAlign: "left",
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#02A5F2" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span style={{ flex: 1, color: "#fff" }}>
+              {lang === "en" ? "Search products..." : "পণ্য অনুসন্ধান করুন..."}
+            </span>
+            <span style={{ fontSize: "10px", padding: "2px 6px", borderRadius: "6px", background: "rgba(255,255,255,0.1)", color: "#cbd5e1" }}>
+              Search
+            </span>
+          </button>
+
           <Link href="/" onClick={() => setDrawerOpen(false)}>
             {lang === "en" ? "Home" : "হোম"}
           </Link>
@@ -1315,6 +1389,12 @@ function HeaderInner() {
           </div>
         </aside>
       </div>
+
+      <HeaderSearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        lang={lang}
+      />
     </>
   );
 }

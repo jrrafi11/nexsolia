@@ -7,7 +7,7 @@ import {
 import { getAllShopProducts, getDbBrands } from "@/lib/db";
 
 interface ShopPageProps {
-  searchParams: Promise<{ s?: string; filter_brand?: string; brand?: string }>;
+  searchParams: Promise<{ s?: string; q?: string; search?: string; filter_brand?: string; brand?: string }>;
 }
 
 function ShopArchiveSkeleton() {
@@ -72,7 +72,7 @@ async function ShopContent({ searchParams }: ShopPageProps) {
       sidebarCategoryTree={sidebarTree}
       brands={brands}
       activeBrandSlug={sp.filter_brand || sp.brand || ""}
-      initialSearch={sp.s || ""}
+      initialSearch={sp.s || sp.q || sp.search || ""}
     />
   );
 }
