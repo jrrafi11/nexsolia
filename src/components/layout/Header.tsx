@@ -1132,7 +1132,10 @@ function HeaderInner() {
                 </div>
 
                 {/* MOBILE COLUMNS (<= 1024px) */}
-                <div className="whb-column whb-mobile-left whb-hidden-lg">
+                <div
+                  className="whb-column whb-mobile-left whb-hidden-lg"
+                  style={{ gap: "6px", flex: "0 0 auto" }}
+                >
                   <div className="wd-tools-element wd-header-mobile-nav">
                     <button
                       type="button"
@@ -1148,9 +1151,50 @@ function HeaderInner() {
                       </span>
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(true)}
+                    aria-label="Search products"
+                    style={{
+                      width: "32px",
+                      height: "32px",
+                      borderRadius: "999px",
+                      border: "1px solid rgba(255,255,255,0.22)",
+                      background: "rgba(255,255,255,0.08)",
+                      color: "#fff",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="8" />
+                      <path d="m21 21-4.3-4.3" />
+                    </svg>
+                  </button>
                 </div>
 
-                <div className="whb-column whb-mobile-center whb-hidden-lg">
+                <div
+                  className="whb-column whb-mobile-center whb-hidden-lg"
+                  style={{
+                    flex: "1 1 auto",
+                    justifyContent: "center",
+                    minWidth: 0,
+                    paddingInline: "6px",
+                  }}
+                >
                   <div className="site-logo">
                     <Link
                       href="/"
@@ -1160,11 +1204,12 @@ function HeaderInner() {
                       <Image
                         src="/nexsolia-logo-dark.png"
                         alt="Nexsolia"
-                        width={126}
-                        height={36}
+                        width={110}
+                        height={32}
                         style={{
-                          height: 32,
+                          height: 28,
                           width: "auto",
+                          maxWidth: "100%",
                           objectFit: "contain",
                           display: "block",
                         }}
@@ -1175,29 +1220,8 @@ function HeaderInner() {
 
                 <div
                   className="whb-column whb-mobile-right whb-hidden-lg"
-                  style={{ gap: "6px" }}
+                  style={{ gap: "6px", flex: "0 0 auto" }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setSearchOpen(true)}
-                    aria-label="Search products"
-                    style={{
-                      padding: "5px 7px",
-                      borderRadius: "999px",
-                      border: "1px solid rgba(255,255,255,0.22)",
-                      background: "rgba(255,255,255,0.08)",
-                      color: "#fff",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <circle cx="11" cy="11" r="8" />
-                      <path d="m21 21-4.3-4.3" />
-                    </svg>
-                  </button>
                   <button
                     type="button"
                     onClick={toggleLang}
@@ -1210,6 +1234,7 @@ function HeaderInner() {
                       fontSize: "11px",
                       fontWeight: 700,
                       cursor: "pointer",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {lang === "en" ? "বাংলা" : "EN"}
