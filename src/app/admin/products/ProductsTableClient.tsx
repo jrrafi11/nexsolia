@@ -340,10 +340,16 @@ export default function ProductsTableClient({
 
                       {/* Price */}
                       <td className="p-4">
-                        <div className="font-bold text-white text-sm">
-                          ৳{prod.price.toLocaleString()}
-                        </div>
-                        {prod.regular_price > prod.price && (
+                        {prod.price > 0 ? (
+                          <div className="font-bold text-white text-sm">
+                            ৳{prod.price.toLocaleString()}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                            Contact Us for Price
+                          </span>
+                        )}
+                        {prod.price > 0 && prod.regular_price > prod.price && (
                           <div className="text-xs text-slate-500 line-through">
                             ৳{prod.regular_price.toLocaleString()}
                           </div>

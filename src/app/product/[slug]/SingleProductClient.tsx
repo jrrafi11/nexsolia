@@ -185,7 +185,9 @@ export default function SingleProductClient({
                           </p>
                         ) : (
                           <p className="price" style={{ fontSize: "19px", color: "#0067E0" }}>
-                            Price upon request
+                            <Link href="/contact" style={{ color: "#0067E0", textDecoration: "underline", textUnderlineOffset: "4px" }}>
+                              Contact Us for Price
+                            </Link>
                           </p>
                         )}
 
@@ -436,7 +438,7 @@ export default function SingleProductClient({
                           <span className="price">
                             {rel.price > 0
                               ? `${rel.currencySymbol} ${formatNumber(rel.price)}`
-                              : "Request Quote"}
+                              : "Contact Us for Price"}
                           </span>
                         </div>
                       </div>

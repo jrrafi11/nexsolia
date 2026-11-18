@@ -23,10 +23,10 @@ const POPULAR_SEARCHES = [
 
 const QUICK_CATEGORIES = [
   { name: "Smart Locks", slug: "smart-locks" },
-  { name: "Touch Panels", slug: "touch-panels" },
-  { name: "Cameras", slug: "cameras" },
-  { name: "Gate Systems", slug: "automatic-gate-systems" },
-  { name: "Lighting", slug: "smart-lighting" },
+  { name: "Cameras & Doorbells", slug: "security-surveillance-systems" },
+  { name: "Hubs & Panels", slug: "control-voice-assistants" },
+  { name: "Smart Lighting", slug: "lighting-power-systems" },
+  { name: "Smart Curtains", slug: "smart-curtains-shutters" },
 ];
 
 export default function HeaderSearchModal({
@@ -396,10 +396,9 @@ export default function HeaderSearchModal({
                         </h4>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-xs font-bold text-[#02A5F2]">
-                            {product.currencySymbol}
                             {product.price > 0
-                              ? product.price.toLocaleString()
-                              : "Upon Request"}
+                              ? `${product.currencySymbol}${product.price.toLocaleString()}`
+                              : "Contact Us for Price"}
                           </span>
                           {product.salePrice && product.salePrice < product.regularPrice && (
                             <span className="text-[11px] text-slate-500 line-through">

@@ -829,10 +829,10 @@ export default function AuraShopArchive({
                         </span>
                       ) : (
                         <Link
-                          href={`/product/${product.slug}`}
+                          href="/contact"
                           className="my-quote-button my-quote-loop"
                         >
-                          <span>Request a Quote</span>
+                          <span>Contact Us for Price</span>
                         </Link>
                       )}
                     </div>
