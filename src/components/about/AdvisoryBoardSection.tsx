@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   X,
   Award,
@@ -216,6 +216,7 @@ function SectionIcon({ type }: { type: AdvisorSection["icon"] }) {
 export default function AdvisoryBoardSection() {
   const { lang } = useLanguage();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const scrollBodyRef = useRef<HTMLDivElement | null>(null);
 
   const activeAdvisor = activeIndex !== null ? ADVISORS[activeIndex] : null;
 
@@ -234,6 +235,13 @@ export default function AdvisoryBoardSection() {
       prev === null ? null : (prev + 1) % ADVISORS.length
     );
   }, []);
+
+  // Reset modal scroll to top when switching advisors
+  useEffect(() => {
+    if (activeIndex !== null && scrollBodyRef.current) {
+      scrollBodyRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [activeIndex]);
 
   // Lock body scroll & listen for Escape / Left / Right arrows when modal is open
   useEffect(() => {
@@ -416,8 +424,8 @@ export default function AdvisoryBoardSection() {
                   </div>
 
                   {/* Footer Action Bar */}
-                  <div className="mt-auto pt-5 flex items-center justify-between border-t border-white/10">
-                    <span className="text-xs font-medium text-slate-400">
+                  <div className="mt-auto pt-5 flex items-center justify-between gap-3 border-t border-white/10">
+                    <span className="hidden sm:inline text-xs font-medium text-slate-400">
                       {lang === "bn"
                         ? "সম্পূর্ণ প্রোফাইল ও অভিজ্ঞতা দেখুন"
                         : "Credentials, achievements & role"}
@@ -428,7 +436,7 @@ export default function AdvisoryBoardSection() {
                         e.stopPropagation();
                         setActiveIndex(idx);
                       }}
-                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                      className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:px-4 sm:py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
                         isGold
                           ? "bg-gradient-to-r from-[#D4A44C] to-[#F5C469] text-[#071D3A] shadow-[0_8px_22px_rgba(245,196,105,0.28)] group-hover:shadow-[0_10px_28px_rgba(245,196,105,0.45)]"
                           : "bg-gradient-to-r from-[#0877E8] to-[#02A5F2] text-white shadow-[0_8px_22px_rgba(8,119,232,0.35)] group-hover:shadow-[0_10px_28px_rgba(2,165,242,0.5)]"
@@ -447,33 +455,63 @@ export default function AdvisoryBoardSection() {
         </div>
       </div>
 
-      {/* ======================== FULL PROFILE POPUP MODAL ======================== */}
+      {/* ======================== FULL PROFILE POPUP MODAL (MOBILE BOTTOM-SHEET + DESKTOP EXECUTIVE MODAL) ======================== */}
       {activeAdvisor && (
         <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 bg-[#030B17]/80 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-[99999] flex items-end md:items-center justify-center p-0 md:p-6 bg-[#030B17]/80 backdrop-blur-md animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
           aria-labelledby="advisor-modal-title"
           onClick={closeModal}
         >
           <div
-            className="relative w-full max-w-5xl max-h-[90vh] rounded-[28px] bg-white text-[#071D3A] shadow-[0_32px_100px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col md:flex-row border border-white/15"
+            className="relative w-full md:max-w-5xl h-[92dvh] md:h-auto md:max-h-[88vh] rounded-t-[26px] md:rounded-[28px] bg-[#F8FBFF] text-[#071D3A] shadow-[0_-12px_60px_rgba(0,0,0,0.55)] md:shadow-[0_32px_100px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col md:flex-row border-t md:border border-white/15"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Floating Close Button */}
+            {/* DESKTOP Floating Close Button */}
             <button
               type="button"
               onClick={closeModal}
               aria-label="Close advisor profile modal"
-              className="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-[#071D3A]/90 hover:bg-[#0877E8] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              className="hidden md:flex absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-[#071D3A]/90 hover:bg-[#0877E8] text-white items-center justify-center shadow-lg transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {/* LEFT COLUMN: Executive Portrait & Quick Facts (Dark Navy) */}
-            <div className="md:w-[340px] lg:w-[360px] shrink-0 bg-gradient-to-b from-[#071D3A] via-[#092344] to-[#051428] text-white p-6 sm:p-7 flex flex-col items-center md:items-start text-center md:text-left border-b md:border-b-0 md:border-r border-slate-800/80 overflow-y-auto">
+            {/* MOBILE Sticky Compact Top Bar (Sheet Handle + Badge + Close) */}
+            <div className="md:hidden shrink-0 bg-[#06162D] text-white px-4 pt-2.5 pb-3 border-b border-white/10">
+              <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mb-2.5" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-[0.13em] shrink-0 ${
+                      activeAdvisor.accentTheme === "gold"
+                        ? "bg-[#F5C469]/15 text-[#F5C469] border border-[#F5C469]/35"
+                        : "bg-[#02A5F2]/15 text-[#58C4FF] border border-[#02A5F2]/35"
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    {activeAdvisor.tierBadge}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-400">
+                    {(activeIndex ?? 0) + 1}/{ADVISORS.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  aria-label="Close advisor profile modal"
+                  className="w-9 h-9 rounded-full bg-white/10 active:bg-[#0877E8] text-white flex items-center justify-center border border-white/15 shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* DESKTOP LEFT COLUMN: Executive Portrait & Quick Facts (Dark Navy) */}
+            <div className="hidden md:flex md:w-[330px] lg:w-[350px] shrink-0 bg-gradient-to-b from-[#071D3A] via-[#092344] to-[#051428] text-white p-7 flex-col items-start text-left border-r border-slate-800/80 overflow-y-auto">
               {/* Portrait */}
-              <div className="relative w-44 sm:w-52 md:w-full aspect-[4/5] rounded-2xl overflow-hidden ring-2 ring-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.5)] bg-[#0A2548]">
+              <div className="relative w-full aspect-[4/5] rounded-2xl overflow-hidden ring-2 ring-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.5)] bg-[#0A2548]">
                 <img
                   src={activeAdvisor.image}
                   alt={activeAdvisor.name}
@@ -497,7 +535,7 @@ export default function AdvisoryBoardSection() {
 
                 <h3
                   id="advisor-modal-title"
-                  className="mt-3 text-xl sm:text-2xl font-extrabold text-white leading-tight"
+                  className="mt-3 text-2xl font-extrabold text-white leading-tight"
                 >
                   {activeAdvisor.name}
                   {activeAdvisor.suffix && (
@@ -512,14 +550,14 @@ export default function AdvisoryBoardSection() {
               </div>
 
               {/* Impact Stats */}
-              <div className="mt-5 w-full grid grid-cols-3 md:grid-cols-1 gap-2">
+              <div className="mt-5 w-full space-y-2">
                 {activeAdvisor.stats.map((st) => (
                   <div
                     key={st.label}
-                    className="rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-0.5"
+                    className="rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2"
                   >
                     <span
-                      className={`text-sm sm:text-base font-black ${
+                      className={`text-base font-black ${
                         activeAdvisor.accentTheme === "gold"
                           ? "text-[#F5C469]"
                           : "text-[#58C4FF]"
@@ -527,7 +565,7 @@ export default function AdvisoryBoardSection() {
                     >
                       {st.value}
                     </span>
-                    <span className="text-[11px] font-medium text-slate-300">
+                    <span className="text-[11px] font-medium text-slate-300 text-right">
                       {st.label}
                     </span>
                   </div>
@@ -535,107 +573,173 @@ export default function AdvisoryBoardSection() {
               </div>
             </div>
 
-            {/* RIGHT COLUMN: Complete Detailed Biography (Scrollable) */}
-            <div className="flex-1 flex flex-col min-h-0 bg-[#F9FBFF]">
-              <div className="flex-1 overflow-y-auto overscroll-contain p-6 sm:p-8 md:pr-12 space-y-6">
-                {/* Intro Overview */}
-                <div>
-                  <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0877E8] mb-2">
-                    {lang === "bn" ? "সংক্ষিপ্ত পরিচিতি" : "Executive Overview"}
+            {/* UNIFIED SCROLLABLE BODY (Mobile scrolls hero + bio together seamlessly; Desktop scrolls bio column) */}
+            <div className="flex-1 flex flex-col min-h-0 bg-[#F8FBFF]">
+              <div
+                ref={scrollBodyRef}
+                className="flex-1 overflow-y-auto overscroll-contain"
+                style={{ WebkitOverflowScrolling: "touch" }}
+              >
+                {/* MOBILE-ONLY COMPACT HERO BANNER (Scrolls naturally with content!) */}
+                <div className="md:hidden bg-gradient-to-b from-[#071D3A] via-[#0A2548] to-[#0D2E59] text-white px-4 pt-4 pb-5">
+                  <div className="flex items-center gap-4">
+                    <div className="relative w-[92px] h-[112px] shrink-0 rounded-2xl overflow-hidden ring-2 ring-white/20 shadow-[0_10px_28px_rgba(0,0,0,0.45)] bg-[#0A2548]">
+                      <img
+                        src={activeAdvisor.image}
+                        alt={activeAdvisor.name}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-lg font-extrabold text-white leading-snug">
+                        {activeAdvisor.name}
+                        {activeAdvisor.suffix && (
+                          <span className="ml-1.5 text-xs font-bold text-[#58C4FF]">
+                            {activeAdvisor.suffix}
+                          </span>
+                        )}
+                      </h3>
+                      <p className="mt-1 text-xs font-semibold text-[#7DD3FC] leading-snug">
+                        {activeAdvisor.role}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-1">
+                        {activeAdvisor.cardHighlights.slice(0, 2).map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white/10 text-slate-200 border border-white/10"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-3 text-sm sm:text-[15px] text-[#2B3D52] leading-relaxed">
-                    {activeAdvisor.introParagraphs.map((para, i) => (
-                      <p key={i}>{para}</p>
+
+                  {/* Mobile 3-Column Metrics Strip */}
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    {activeAdvisor.stats.map((st) => (
+                      <div
+                        key={st.label}
+                        className="rounded-xl bg-[#051326]/70 border border-white/10 px-2 py-2 text-center"
+                      >
+                        <div
+                          className={`text-sm font-black ${
+                            activeAdvisor.accentTheme === "gold"
+                              ? "text-[#F5C469]"
+                              : "text-[#58C4FF]"
+                          }`}
+                        >
+                          {st.value}
+                        </div>
+                        <div className="text-[10px] font-medium text-slate-300/90 leading-tight mt-0.5">
+                          {st.label}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Detailed Sections */}
-                {activeAdvisor.sections.map((sec) => (
-                  <div
-                    key={sec.title}
-                    className="rounded-2xl bg-white border border-[#DCE8F5] p-5 sm:p-6 shadow-[0_4px_18px_rgba(7,29,58,0.04)]"
-                  >
-                    <div className="flex items-center gap-2.5 mb-4">
-                      <span className="w-8 h-8 rounded-xl bg-[#0877E8]/10 text-[#0877E8] flex items-center justify-center shrink-0">
-                        <SectionIcon type={sec.icon} />
+                {/* DETAILED BIOGRAPHY CONTENT */}
+                <div className="p-4 sm:p-6 md:p-8 md:pr-14 space-y-5 md:space-y-6">
+                  {/* Intro Overview */}
+                  <div className="rounded-2xl bg-white md:bg-transparent border border-[#DCE8F5] md:border-0 p-4 sm:p-5 md:p-0 shadow-[0_2px_12px_rgba(7,29,58,0.04)] md:shadow-none">
+                    <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0877E8] mb-2">
+                      {lang === "bn" ? "সংক্ষিপ্ত পরিচিতি" : "Executive Overview"}
+                    </div>
+                    <div className="space-y-3 text-[14px] sm:text-[15px] text-[#2B3D52] leading-[1.68]">
+                      {activeAdvisor.introParagraphs.map((para, i) => (
+                        <p key={i}>{para}</p>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Detailed Sections */}
+                  {activeAdvisor.sections.map((sec) => (
+                    <div
+                      key={sec.title}
+                      className="rounded-2xl bg-white border border-[#DCE8F5] p-4 sm:p-6 shadow-[0_4px_18px_rgba(7,29,58,0.04)]"
+                    >
+                      <div className="flex items-center gap-2.5 mb-3.5 pb-3 border-b border-[#EDF3FA]">
+                        <span className="w-8 h-8 rounded-xl bg-[#0877E8]/10 text-[#0877E8] flex items-center justify-center shrink-0">
+                          <SectionIcon type={sec.icon} />
+                        </span>
+                        <h4 className="text-[15px] sm:text-base font-extrabold text-[#071D3A] leading-snug">
+                          {sec.title}
+                        </h4>
+                      </div>
+
+                      <ul className="space-y-2.5">
+                        {sec.bullets.map((b, i) => (
+                          <li
+                            key={i}
+                            className="flex items-start gap-2.5 text-[13.5px] sm:text-sm text-[#334860] leading-[1.62]"
+                          >
+                            <CheckCircle2 className="w-4 h-4 text-[#0877E8] shrink-0 mt-0.5" />
+                            <span>
+                              {b.label && (
+                                <strong className="font-bold text-[#071D3A]">
+                                  {b.label}:{" "}
+                                </strong>
+                              )}
+                              {b.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+
+                  {/* Role at Nexsolia Highlight Box */}
+                  <div className="rounded-2xl bg-gradient-to-br from-[#071D3A] to-[#0E315E] text-white p-5 sm:p-6 shadow-[0_14px_34px_rgba(7,29,58,0.18)] border border-[#0877E8]/30">
+                    <div className="flex items-center gap-2.5 mb-2.5">
+                      <span className="w-8 h-8 rounded-xl bg-[#02A5F2]/20 text-[#58C4FF] flex items-center justify-center shrink-0">
+                        <ShieldCheck className="w-4 h-4" />
                       </span>
-                      <h4 className="text-sm sm:text-base font-extrabold text-[#071D3A]">
-                        {sec.title}
+                      <h4 className="text-[15px] sm:text-base font-extrabold text-white">
+                        {activeAdvisor.nexsoliaRoleTitle}
                       </h4>
                     </div>
-
-                    <ul className="space-y-2.5">
-                      {sec.bullets.map((b, i) => (
-                        <li
-                          key={i}
-                          className="flex items-start gap-2.5 text-[13.5px] sm:text-sm text-[#334860] leading-relaxed"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-[#0877E8] shrink-0 mt-0.5" />
-                          <span>
-                            {b.label && (
-                              <strong className="font-bold text-[#071D3A]">
-                                {b.label}:{" "}
-                              </strong>
-                            )}
-                            {b.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="text-[13.5px] sm:text-sm text-slate-200/95 leading-[1.68]">
+                      {activeAdvisor.nexsoliaRoleText}
+                    </p>
                   </div>
-                ))}
-
-                {/* Role at Nexsolia Highlight Box */}
-                <div className="rounded-2xl bg-gradient-to-br from-[#071D3A] to-[#0E315E] text-white p-5 sm:p-6 shadow-[0_14px_34px_rgba(7,29,58,0.18)] border border-[#0877E8]/30">
-                  <div className="flex items-center gap-2.5 mb-2.5">
-                    <span className="w-8 h-8 rounded-xl bg-[#02A5F2]/20 text-[#58C4FF] flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-4 h-4" />
-                    </span>
-                    <h4 className="text-sm sm:text-base font-extrabold text-white">
-                      {activeAdvisor.nexsoliaRoleTitle}
-                    </h4>
-                  </div>
-                  <p className="text-sm text-slate-200/95 leading-relaxed">
-                    {activeAdvisor.nexsoliaRoleText}
-                  </p>
                 </div>
               </div>
 
-              {/* Modal Bottom Bar: Advisor Navigation */}
-              <div className="shrink-0 px-6 py-4 bg-white border-t border-[#DCE8F5] flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={showPrev}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#071D3A] bg-[#F4F8FC] hover:bg-[#E6F0FA] border border-[#DCE8F5] transition cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span className="hidden sm:inline">Previous Advisor</span>
-                  <span className="sm:hidden">Prev</span>
-                </button>
-
-                <span className="text-[11px] font-bold text-[#5B6B7D]">
-                  {(activeIndex ?? 0) + 1} / {ADVISORS.length}
-                </span>
-
+              {/* Sticky Modal Bottom Action Bar (Safe-area aware on mobile) */}
+              <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:py-4 bg-white/95 backdrop-blur-md border-t border-[#DCE8F5] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={showPrev}
+                    className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-bold text-[#071D3A] bg-[#F4F8FC] hover:bg-[#E6F0FA] active:bg-[#DCE8F5] border border-[#DCE8F5] transition cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="hidden sm:inline">Previous Advisor</span>
+                    <span className="sm:hidden">Prev</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={showNext}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#071D3A] bg-[#F4F8FC] hover:bg-[#E6F0FA] border border-[#DCE8F5] transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-bold text-[#071D3A] bg-[#F4F8FC] hover:bg-[#E6F0FA] active:bg-[#DCE8F5] border border-[#DCE8F5] transition cursor-pointer"
                   >
                     <span className="hidden sm:inline">Next Advisor</span>
                     <span className="sm:hidden">Next</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-[#071D3A] hover:bg-[#0877E8] transition cursor-pointer"
-                  >
-                    {lang === "bn" ? "বন্ধ করুন" : "Close"}
-                  </button>
                 </div>
+
+                <span className="hidden md:inline text-[11px] font-bold text-[#5B6B7D]">
+                  {(activeIndex ?? 0) + 1} / {ADVISORS.length}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-5 py-2.5 sm:py-2 rounded-xl text-xs font-extrabold text-white bg-[#071D3A] hover:bg-[#0877E8] active:bg-[#075DB8] transition cursor-pointer"
+                >
+                  {lang === "bn" ? "বন্ধ করুন" : "Close"}
+                </button>
               </div>
             </div>
           </div>
