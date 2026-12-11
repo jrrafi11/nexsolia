@@ -430,6 +430,7 @@ export default function ErpDocumentEditor({
 
   const handleUploadItemImage = async (idx: number, file: File) => {
     setUploadingIdx(idx);
+    setError(null);
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -438,9 +439,11 @@ export default function ErpDocumentEditor({
       if (res.ok && data.url) {
         updateItem(idx, { image: data.url });
         showToast("Picture uploaded.");
+      } else {
+        setError(data?.error || "Image upload failed.");
       }
-    } catch {
-      setError("Image upload failed.");
+    } catch (err: any) {
+      setError(err?.message || "Image upload failed.");
     } finally {
       setUploadingIdx(null);
     }
@@ -910,6 +913,7 @@ export default function ErpDocumentEditor({
                             className="hidden"
                             onChange={(e) => {
                               const f = e.target.files?.[0];
+                              e.target.value = "";
                               if (f) handleUploadItemImage(idx, f);
                             }}
                           />

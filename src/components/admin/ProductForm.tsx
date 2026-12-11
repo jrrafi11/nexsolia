@@ -145,6 +145,7 @@ export default function ProductForm({
       alert(err.message || "Failed to upload image");
     } finally {
       setUploadingPrimary(false);
+      e.target.value = "";
     }
   };
 
@@ -161,6 +162,7 @@ export default function ProductForm({
       alert(err.message || "Failed to upload gallery images");
     } finally {
       setUploadingGallery(false);
+      e.target.value = "";
     }
   };
 
@@ -555,6 +557,7 @@ export default function ProductForm({
                   src={primaryImage}
                   alt="Primary product"
                   fill
+                  unoptimized
                   className="object-contain p-2"
                 />
                 <button
@@ -618,7 +621,7 @@ export default function ProductForm({
                     key={idx}
                     className="relative aspect-square rounded-xl bg-slate-900 border border-slate-800 overflow-hidden group"
                   >
-                    <Image src={srcUrl} alt={`Gallery ${idx}`} fill className="object-cover" />
+                    <Image src={srcUrl} alt={`Gallery ${idx}`} fill unoptimized className="object-cover" />
                     <button
                       type="button"
                       onClick={() => removeGalleryImage(idx)}

@@ -1,8 +1,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
-import { getProducts } from "@/lib/db";
-import { getAllCategories, getAllBrands } from "@/lib/catalog";
+import { getProducts, getDbCategories, getDbBrands } from "@/lib/db";
 import ProductsTableClient from "./ProductsTableClient";
 
 interface Props {
@@ -55,19 +54,21 @@ async function ProductsContent({ searchParams }: Props) {
   const category = resolvedParams.category || "";
   const brand = resolvedParams.brand || "";
   const stock = resolvedParams.stock || "";
-  const page = parseInt(resolvedParams.page || "1", 10);
+  const rawPage = parseInt(resolvedParams.page || "1", 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
 
-  const { products, total, totalPages } = await getProducts({
-    search: search || undefined,
-    category: category || undefined,
-    brand: brand || undefined,
-    stock: stock || undefined,
-    page,
-    limit: 25,
-  });
-
-  const categories = getAllCategories();
-  const brands = getAllBrands();
+  const [{ products, total, totalPages }, categories, brands] = await Promise.all([
+    getProducts({
+      search: search || undefined,
+      category: category || undefined,
+      brand: brand || undefined,
+      stock: stock || undefined,
+      page,
+      limit: 25,
+    }),
+    getDbCategories(),
+    getDbBrands(),
+  ]);
 
   return (
     <ProductsTableClient
@@ -95,7 +96,7 @@ export default function AdminProductsPage({ searchParams }: Props) {
             Products Catalog
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Manage all 431+ products, live stock counts, pricing, and images.
+            Manage all products, live stock counts, pricing, and images.
           </p>
         </div>
 

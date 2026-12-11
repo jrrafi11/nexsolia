@@ -11,9 +11,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 });
     }
 
-    // Verify MIME type
+    // Verify MIME type or file extension
     const validMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif'];
-    if (!validMimes.includes(file.type)) {
+    const validExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif'];
+    const rawExt = path.extname(file.name || '').toLowerCase();
+    if (!validMimes.includes(file.type) && !validExts.includes(rawExt)) {
       return NextResponse.json(
         { success: false, error: 'Invalid file format. Allowed: JPG, PNG, WebP, GIF, SVG, AVIF' },
         { status: 400 }
@@ -34,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     await fs.writeFile(filePath, buffer);
 
-    const publicUrl = `/uploads/${filename}`;
+    const publicUrl = `/api/uploads/${filename}`;
 
     return NextResponse.json({
       success: true,

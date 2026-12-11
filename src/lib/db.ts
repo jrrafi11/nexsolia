@@ -567,7 +567,8 @@ export async function getProducts(params?: {
 }): Promise<{ products: ProductItem[]; total: number; page: number; totalPages: number }> {
   await ensureInit();
 
-  const page = Math.max(1, params?.page || 1);
+  const parsedPage = Number(params?.page);
+  const page = Math.max(1, Number.isFinite(parsedPage) ? Math.floor(parsedPage) : 1);
   const limit = Math.max(1, params?.limit || 20);
 
   if (pgConnected && pool) {
@@ -579,6 +580,22 @@ export async function getProducts(params?: {
       if (params?.search) {
         conditions.push(`(name ILIKE $${idx} OR sku ILIKE $${idx} OR slug ILIKE $${idx})`);
         values.push(`%${params.search}%`);
+        idx++;
+      }
+
+      if (params?.category) {
+        conditions.push(
+          `EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(categories, '[]'::jsonb)) AS c WHERE LOWER(c->>'slug') = LOWER($${idx}) OR LOWER(c->>'name') = LOWER($${idx}))`
+        );
+        values.push(params.category);
+        idx++;
+      }
+
+      if (params?.brand) {
+        conditions.push(
+          `EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(brands, '[]'::jsonb)) AS b WHERE LOWER(b->>'slug') = LOWER($${idx}) OR LOWER(b->>'name') = LOWER($${idx}))`
+        );
+        values.push(params.brand);
         idx++;
       }
 
@@ -612,7 +629,7 @@ export async function getProducts(params?: {
         })),
         total,
         page,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.max(1, Math.ceil(total / limit)),
       };
     } catch (err) {
       console.warn('PG query failed, falling back to local store:', err);
@@ -656,7 +673,7 @@ export async function getProducts(params?: {
     products: paginated,
     total,
     page,
-    totalPages: Math.ceil(total / limit),
+    totalPages: Math.max(1, Math.ceil(total / limit)),
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -52,6 +52,7 @@ export default function ProductsTableClient({
   currentStock = "",
 }: Props) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [products, setProducts] = useState<ProductItem[]>(initialProducts);
   const [search, setSearch] = useState(currentSearch);
   const [selectedCat, setSelectedCat] = useState(currentCategory);
@@ -59,6 +60,17 @@ export default function ProductsTableClient({
   const [selectedStock, setSelectedStock] = useState(currentStock);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  useEffect(() => {
+    setSearch(currentSearch);
+    setSelectedCat(currentCategory);
+    setSelectedBrand(currentBrand);
+    setSelectedStock(currentStock);
+  }, [currentSearch, currentCategory, currentBrand, currentStock]);
 
   const applyFilters = (newParams?: {
     s?: string;
@@ -80,7 +92,10 @@ export default function ProductsTableClient({
     if (st) params.set("stock", st);
     if (p > 1) params.set("page", String(p));
 
-    router.push(`/admin/products?${params.toString()}`);
+    const qs = params.toString();
+    startTransition(() => {
+      router.push(qs ? `/admin/products?${qs}` : "/admin/products");
+    });
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -235,20 +250,40 @@ export default function ProductsTableClient({
         </form>
 
         <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/80">
-          <div>
-            Showing <span className="font-semibold text-white">{products.length}</span> of{" "}
-            <span className="font-semibold text-white">{total}</span> products
+          <div className="flex items-center gap-2">
+            {total > 0 ? (
+              <span>
+                Showing{" "}
+                <span className="font-semibold text-white">
+                  {(currentPage - 1) * 25 + 1}–{Math.min(currentPage * 25, total)}
+                </span>{" "}
+                of <span className="font-semibold text-white">{total}</span> products
+              </span>
+            ) : (
+              <span>
+                Showing <span className="font-semibold text-white">0</span> products
+              </span>
+            )}
+            {isPending && (
+              <span className="inline-flex items-center gap-1 text-[#02A5F2]">
+                <RefreshCw className="w-3 h-3 animate-spin" />
+                Loading...
+              </span>
+            )}
           </div>
           {(search || selectedCat || selectedBrand || selectedStock) && (
             <button
+              type="button"
               onClick={() => {
                 setSearch("");
                 setSelectedCat("");
                 setSelectedBrand("");
                 setSelectedStock("");
-                router.push("/admin/products");
+                startTransition(() => {
+                  router.push("/admin/products");
+                });
               }}
-              className="text-[#02A5F2] hover:underline"
+              className="text-[#02A5F2] hover:underline cursor-pointer"
             >
               Clear filters
             </button>
@@ -257,7 +292,11 @@ export default function ProductsTableClient({
       </div>
 
       {/* Products Table */}
-      <div className="rounded-2xl bg-[#0a192f] border border-slate-800 shadow-xl overflow-hidden">
+      <div
+        className={`rounded-2xl bg-[#0a192f] border border-slate-800 shadow-xl overflow-hidden transition-opacity ${
+          isPending ? "opacity-60" : "opacity-100"
+        }`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-900/80 border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
@@ -295,6 +334,7 @@ export default function ProductsTableClient({
                               src={getImageUrl(prod.primary_image)}
                               alt={prod.name}
                               fill
+                              unoptimized
                               className="object-cover"
                             />
                           ) : (
@@ -452,24 +492,65 @@ export default function ProductsTableClient({
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-800 flex items-center justify-between text-sm text-slate-400">
+          <div className="p-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
             <div>
               Page <span className="text-white font-semibold">{currentPage}</span> of{" "}
               <span className="text-white font-semibold">{totalPages}</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => applyFilters({ p: currentPage - 1 })}
-                disabled={currentPage <= 1}
-                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                disabled={currentPage <= 1 || isPending}
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                aria-label="Previous page"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+
+              {(() => {
+                const pages: (number | "ellipsis-l" | "ellipsis-r")[] = [];
+                const start = Math.max(1, currentPage - 2);
+                const end = Math.min(totalPages, currentPage + 2);
+                if (start > 1) {
+                  pages.push(1);
+                  if (start > 2) pages.push("ellipsis-l");
+                }
+                for (let p = start; p <= end; p++) pages.push(p);
+                if (end < totalPages) {
+                  if (end < totalPages - 1) pages.push("ellipsis-r");
+                  pages.push(totalPages);
+                }
+                return pages.map((item) =>
+                  typeof item === "string" ? (
+                    <span key={item} className="px-2 text-slate-500">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => applyFilters({ p: item })}
+                      className={`min-w-[34px] h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        item === currentPage
+                          ? "bg-[#0067E0] text-white shadow-sm"
+                          : "bg-slate-800/80 hover:bg-slate-700 text-slate-300"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                );
+              })()}
+
               <button
+                type="button"
                 onClick={() => applyFilters({ p: currentPage + 1 })}
-                disabled={currentPage >= totalPages}
-                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                disabled={currentPage >= totalPages || isPending}
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                aria-label="Next page"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
