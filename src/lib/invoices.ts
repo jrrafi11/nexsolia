@@ -39,6 +39,9 @@ export interface InvoiceRecord {
   warranty_summary: WarrantyCoverageRow[];
   notes: string[];
   include_policy_page: boolean;
+  policy_heading?: string;
+  customer_sig_note?: string;
+  auth_sig_note?: string;
   product_warranty_items: WarrantyPolicyBullet[];
   service_warranty_items: WarrantyPolicyBullet[];
   hardware_policy_items: WarrantyPolicyBullet[];
@@ -109,6 +112,9 @@ export const DEFAULT_SEED_INVOICE: InvoiceRecord = {
   ],
   notes: ["Prices are per unit and exclude VAT unless stated otherwise."],
   include_policy_page: true,
+  policy_heading: "Warranty & Service Policy",
+  customer_sig_note: "Received goods in good condition",
+  auth_sig_note: "Smart Home Automation — Security Solution",
   product_warranty_items: [
     {
       title: "Tuya Wi-Fi Camera",
@@ -175,6 +181,9 @@ async function ensureInvoicesTable(): Promise<void> {
         warranty_summary JSONB DEFAULT '[]'::jsonb,
         notes JSONB DEFAULT '[]'::jsonb,
         include_policy_page BOOLEAN DEFAULT TRUE,
+        policy_heading TEXT DEFAULT 'Warranty & Service Policy',
+        customer_sig_note TEXT DEFAULT 'Received goods in good condition',
+        auth_sig_note TEXT DEFAULT 'Smart Home Automation — Security Solution',
         product_warranty_items JSONB DEFAULT '[]'::jsonb,
         service_warranty_items JSONB DEFAULT '[]'::jsonb,
         hardware_policy_items JSONB DEFAULT '[]'::jsonb,
@@ -182,6 +191,9 @@ async function ensureInvoicesTable(): Promise<void> {
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
+    await pool.query(`ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS policy_heading TEXT DEFAULT 'Warranty & Service Policy'`);
+    await pool.query(`ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS customer_sig_note TEXT DEFAULT 'Received goods in good condition'`);
+    await pool.query(`ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS auth_sig_note TEXT DEFAULT 'Smart Home Automation — Security Solution'`);
 
     const cntRes = await pool.query("SELECT COUNT(*) FROM nexsolia_invoices");
     if (Number(cntRes.rows[0].count) === 0) {
@@ -278,6 +290,13 @@ function normalizeRow(r: any): InvoiceRecord {
       : [],
     notes: Array.isArray(r.notes) ? r.notes : [],
     include_policy_page: r.include_policy_page !== false,
+    policy_heading: String(r.policy_heading || "Warranty & Service Policy"),
+    customer_sig_note: String(
+      r.customer_sig_note || "Received goods in good condition"
+    ),
+    auth_sig_note: String(
+      r.auth_sig_note || "Smart Home Automation — Security Solution"
+    ),
     product_warranty_items: Array.isArray(r.product_warranty_items)
       ? r.product_warranty_items
       : [],
@@ -338,8 +357,9 @@ export async function createInvoice(
         invoice_no, invoice_date, solution_subtitle, payment_status,
         client_name, client_org, client_mobile, client_email, client_address,
         items, discount, vat_percent, warranty_summary, notes,
-        include_policy_page, product_warranty_items, service_warranty_items, hardware_policy_items
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13::jsonb,$14::jsonb,$15,$16::jsonb,$17::jsonb,$18::jsonb)
+        include_policy_page, policy_heading, customer_sig_note, auth_sig_note,
+        product_warranty_items, service_warranty_items, hardware_policy_items
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13::jsonb,$14::jsonb,$15,$16,$17,$18,$19::jsonb,$20::jsonb,$21::jsonb)
       RETURNING *`,
       [
         data.invoice_no,
@@ -357,6 +377,9 @@ export async function createInvoice(
         JSON.stringify(data.warranty_summary || []),
         JSON.stringify(data.notes || []),
         data.include_policy_page !== false,
+        String(data.policy_heading || "Warranty & Service Policy"),
+        String(data.customer_sig_note || "Received goods in good condition"),
+        String(data.auth_sig_note || "Smart Home Automation — Security Solution"),
         JSON.stringify(data.product_warranty_items || []),
         JSON.stringify(data.service_warranty_items || []),
         JSON.stringify(data.hardware_policy_items || []),
@@ -414,11 +437,14 @@ export async function updateInvoice(
         warranty_summary = $13::jsonb,
         notes = $14::jsonb,
         include_policy_page = $15,
-        product_warranty_items = $16::jsonb,
-        service_warranty_items = $17::jsonb,
-        hardware_policy_items = $18::jsonb,
+        policy_heading = $16,
+        customer_sig_note = $17,
+        auth_sig_note = $18,
+        product_warranty_items = $19::jsonb,
+        service_warranty_items = $20::jsonb,
+        hardware_policy_items = $21::jsonb,
         updated_at = NOW()
-      WHERE id = $19
+      WHERE id = $22
       RETURNING *`,
       [
         merged.invoice_no,
@@ -436,6 +462,9 @@ export async function updateInvoice(
         JSON.stringify(merged.warranty_summary),
         JSON.stringify(merged.notes),
         merged.include_policy_page !== false,
+        String(merged.policy_heading || "Warranty & Service Policy"),
+        String(merged.customer_sig_note || "Received goods in good condition"),
+        String(merged.auth_sig_note || "Smart Home Automation — Security Solution"),
         JSON.stringify(merged.product_warranty_items),
         JSON.stringify(merged.service_warranty_items),
         JSON.stringify(merged.hardware_policy_items),

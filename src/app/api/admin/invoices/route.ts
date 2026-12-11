@@ -47,6 +47,13 @@ export async function POST(request: NextRequest) {
         : [],
       notes: Array.isArray(body.notes) ? body.notes : [],
       include_policy_page: body.include_policy_page !== false,
+      policy_heading: String(body.policy_heading || "Warranty & Service Policy"),
+      customer_sig_note: String(
+        body.customer_sig_note || "Received goods in good condition"
+      ),
+      auth_sig_note: String(
+        body.auth_sig_note || "Smart Home Automation — Security Solution"
+      ),
       product_warranty_items: Array.isArray(body.product_warranty_items)
         ? body.product_warranty_items
         : [],

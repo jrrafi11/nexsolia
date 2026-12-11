@@ -408,7 +408,7 @@ export default function InvoiceDocument({
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200">
               <div>
                 <h2 className="text-[17px] font-extrabold text-[#1E4E8C] leading-tight">
-                  Warranty &amp; Service Policy
+                  {invoice.policy_heading || "Warranty & Service Policy"}
                 </h2>
                 <p className="text-[11.5px] italic text-[#475569] mt-0.5">
                   Applicable to Invoice No. {invoice.invoice_no}
@@ -436,7 +436,7 @@ export default function InvoiceDocument({
 
             {/* Centered Policy Heading */}
             <h3 className="text-center text-[20px] font-extrabold text-[#1E4E8C] tracking-tight mb-5">
-              Warranty &amp; Service Policy
+              {invoice.policy_heading || "Warranty & Service Policy"}
             </h3>
 
             {/* 2-Column Coverage Box */}
@@ -506,7 +506,7 @@ export default function InvoiceDocument({
                   Customer Signature
                 </div>
                 <div className="text-[10px] text-[#64748B] mt-0.5">
-                  Received goods in good condition
+                  {invoice.customer_sig_note || "Received goods in good condition"}
                 </div>
               </div>
               <div>
@@ -514,7 +514,7 @@ export default function InvoiceDocument({
                   Authorized Signature
                 </div>
                 <div className="text-[10px] text-[#64748B] mt-0.5">
-                  Smart Home Automation — Security Solution
+                  {invoice.auth_sig_note || "Smart Home Automation — Security Solution"}
                 </div>
               </div>
             </div>
