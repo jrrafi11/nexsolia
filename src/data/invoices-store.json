@@ -1,0 +1,114 @@
+[
+  {
+    "id": 1,
+    "invoice_no": "NXS-2026-001",
+    "customer_id": null,
+    "quotation_id": null,
+    "invoice_date": "10 December 2026",
+    "due_date": "10 December 2026",
+    "solution_subtitle": "Nexsolia — Security Solution",
+    "payment_status": "unpaid",
+    "client_name": "Symum Razu",
+    "client_org": "Reliance Universal School",
+    "client_mobile": "01711371696",
+    "client_email": "",
+    "client_address": "Room No. 202 (1st Floor), Peerjangi Mazar Masjid Complex, Motijheel, Dhaka-1000",
+    "items": [
+      {
+        "id": "item-1",
+        "qty": 3,
+        "name": "Tuya Wi-Fi Camera",
+        "image": "/uploads/invoices/sample-tuya-camera.png",
+        "unit_price": 3600,
+        "description": "WiFi 5G/2.4GHz Indoor Video Surveillance Cam Auto Tracking PTZ Security Cameras"
+      },
+      {
+        "id": "item-2",
+        "qty": 2,
+        "name": "Faster 64 GB Memory Card",
+        "image": "/uploads/invoices/sample-memory-card.png",
+        "unit_price": 1350,
+        "description": "High speed memory card compatible with CC camera"
+      },
+      {
+        "id": "item-3",
+        "qty": 1,
+        "name": "Installation & Service Charge",
+        "image": "",
+        "unit_price": 2000,
+        "description": "On-site 3 camera setups, 2 cameras repositioning, pairing, configuration"
+      }
+    ],
+    "discount_type": "flat",
+    "discount": 0,
+    "vat_percent": 0,
+    "amount_paid": 0,
+    "balance_due": 15500,
+    "payments": [],
+    "stock_deducted": false,
+    "policy_template_id": null,
+    "warranty_summary": [
+      {
+        "charge": "Refer to the accompanying Policy Document.",
+        "period": "Refer to the accompanying Policy Document.",
+        "coverage": "3 Camera & 2 Memory cards"
+      },
+      {
+        "charge": "Refer to the accompanying Policy Document.",
+        "period": "Refer to the accompanying Policy Document.",
+        "coverage": "Service"
+      }
+    ],
+    "notes": [
+      "Prices are per unit and exclude VAT unless stated otherwise."
+    ],
+    "include_policy_page": true,
+    "policy_heading": "Warranty & Service Policy",
+    "customer_sig_note": "Received goods in good condition",
+    "auth_sig_note": "Smart Home Automation — Security Solution",
+    "product_warranty_items": [
+      {
+        "text": "3 Years official warranty from the date of invoice.",
+        "title": "Tuya Wi-Fi Camera"
+      },
+      {
+        "text": "3 Years warranty from the date of invoice. The original packaging (box/packet) must be preserved and presented when claiming warranty service.",
+        "title": "Faster 64 GB Memory Card"
+      }
+    ],
+    "service_warranty_items": [
+      {
+        "text": "100% Free service warranty (covers remote troubleshooting, on-site fault visits, configuration & app/firmware updates).",
+        "title": "Year 1 (After Installation)"
+      },
+      {
+        "text": "Paid service applies; charges will be determined based on the type and scope of service required.",
+        "title": "From Year 2 Onwards"
+      },
+      {
+        "text": "Support plan terms.",
+        "title": "Service Plan"
+      }
+    ],
+    "hardware_policy_items": [
+      {
+        "text": "If any camera or memory card stops functioning automatically due to internal hardware or manufacturing defects under normal usage, it will be repaired or replaced free of cost within the 3-year warranty period.",
+        "title": "Manufacturing & Internal Defects (Covered)"
+      },
+      {
+        "text": "Warranty will be void and no free claim will be applicable if damage occurs due to external causes — including physical impact, drops, breakage, water/liquid or moisture exposure, electrical short-circuit, high voltage fluctuation, lightning, burn marks, misuse, or unauthorized repair/tampering.",
+        "title": "External Damage Exclusions (Not Covered)"
+      },
+      {
+        "text": "In the event of a valid warranty replacement, a processing period of 15–20 working days is required for technical verification and replacement delivery.",
+        "title": "Replacement Processing Time"
+      },
+      {
+        "text": "This original invoice must be preserved and presented to avail any product or service warranty.",
+        "title": "Claim Requirement"
+      }
+    ],
+    "created_at": "2026-12-11T20:21:42.298Z",
+    "updated_at": "2026-12-11T21:18:46.590Z"
+  }
+]

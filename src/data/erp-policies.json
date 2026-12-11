@@ -1,0 +1,69 @@
+[
+  {
+    "id": 2,
+    "code": "POL-HOME-3Y",
+    "name": "Smart Home & Lock Automation — 3-Year Replacement Policy",
+    "division_subtitle": "Nexsolia — Smart Home & Access Automation",
+    "applies_to": "both",
+    "is_default": false,
+    "page1_warranty_summary": [
+      {
+        "coverage": "Aqara / Smart Devices Hardware",
+        "period": "3 Years Official Replacement Warranty",
+        "charge": "Free replacement for manufacturing defects"
+      },
+      {
+        "coverage": "On-Site Installation & Configuration",
+        "period": "1 Year Free Service SLA",
+        "charge": "৳0 within Year 1 (Dhaka Metro)"
+      }
+    ],
+    "page1_notes": [
+      "Prices are in BDT and exclude VAT/AIT unless explicitly noted.",
+      "Zero monthly cloud subscription required — all hubs run locally with Apple Home, Matter & Zigbee 3.0."
+    ],
+    "page2_heading": "Smart Home Hardware & Service Warranty Policy",
+    "product_warranty_items": [
+      {
+        "title": "Smart Locks, Hubs, Switches & Sensors",
+        "text": "3 Years official warranty against internal hardware or electronics failure from the date of handover."
+      },
+      {
+        "title": "Original Box & Serial Preservation",
+        "text": "Original packaging and device serial sticker must remain intact when requesting warranty replacement."
+      }
+    ],
+    "service_warranty_items": [
+      {
+        "title": "Year 1 Comprehensive Support",
+        "text": "100% free remote diagnostics, scene tuning, firmware updates, and on-site engineering fault visits."
+      },
+      {
+        "title": "After Year 1 / Optional AMC",
+        "text": "Pay-per-visit engineering rate or discounted Annual Maintenance Contract (AMC) applies."
+      }
+    ],
+    "hardware_policy_items": [
+      {
+        "title": "Manufacturing Defects",
+        "text": "Internal PCB, Zigbee/Thread radio, or biometric sensor failure under normal operation is covered free of charge."
+      },
+      {
+        "title": "Exclusions",
+        "text": "Damage caused by unauthorized electrician rewiring, high-voltage surge (>260V), liquid ingress, physical damage, or battery leakage is excluded."
+      },
+      {
+        "title": "Turnaround Time",
+        "text": "Standard warranty diagnostic & replacement takes 7–15 working days; critical smart lock components receive priority loaner support."
+      },
+      {
+        "title": "Original Document Required",
+        "text": "Present this original Invoice or digital Invoice No. for service dispatch."
+      }
+    ],
+    "customer_sig_note": "Accepted terms & handover inspection complete",
+    "auth_sig_note": "Nexsolia Smart Home Engineering Division",
+    "created_at": "2026-12-01T00:00:00.000Z",
+    "updated_at": "2026-12-01T00:00:00.000Z"
+  }
+]

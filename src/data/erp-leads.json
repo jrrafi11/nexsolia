@@ -1,5 +1,50 @@
 [
   {
+    "id": 6,
+    "lead_code": "LD-2026-002",
+    "customer_id": 3,
+    "name": "Md. Ariful Islam",
+    "organization": "LUNVIA",
+    "mobile": "01789825487",
+    "email": "",
+    "address": "Kathal Bagan Bazar, Green Road",
+    "source": "whatsapp",
+    "stage": "site_survey",
+    "property_type": "Ready Apartment / Villa",
+    "property_stage": "",
+    "interested_systems": [],
+    "estimated_budget": 0,
+    "assigned_to": "",
+    "next_followup_at": "",
+    "notes": "",
+    "activity_log": [
+      {
+        "at": "2026-12-11T21:36:43.450Z",
+        "by": "Admin",
+        "id": "act-1797025003450",
+        "type": "stage_change",
+        "message": "Stage moved from \"contacted\" to \"site_survey\""
+      },
+      {
+        "at": "2026-12-11T21:36:35.144Z",
+        "by": "Admin",
+        "id": "act-1797024995144",
+        "type": "stage_change",
+        "message": "Stage moved from \"new\" to \"contacted\""
+      },
+      {
+        "at": "2026-12-11T21:36:17.767Z",
+        "by": "System",
+        "id": "act-1797024977767",
+        "type": "system",
+        "message": "Lead created via whatsapp"
+      }
+    ],
+    "quotation_id": null,
+    "created_at": "2026-12-11T21:36:17.768Z",
+    "updated_at": "2026-12-11T21:36:43.451Z"
+  },
+  {
     "id": 1,
     "lead_code": "LD-2026-001",
     "customer_id": 1,
@@ -22,16 +67,23 @@
     "notes": "3 Tuya cameras + 2 64GB cards + setup completed. Invoice NXS-2026-001 issued.",
     "activity_log": [
       {
+        "at": "2026-12-11T21:21:53.896Z",
+        "by": "Admin",
+        "id": "act-1797024113896",
+        "type": "call",
+        "message": "dcshhdhfbdf"
+      },
+      {
+        "at": "2026-12-10T06:00:00.000Z",
+        "by": "System",
         "id": "act-1",
         "type": "system",
-        "message": "Lead converted & invoiced as NXS-2026-001 (৳15,500).",
-        "by": "System",
-        "at": "2026-12-10T06:00:00.000Z"
+        "message": "Lead converted & invoiced as NXS-2026-001 (৳15,500)."
       }
     ],
     "quotation_id": 1,
-    "created_at": "2026-12-09T09:00:00.000Z",
-    "updated_at": "2026-12-10T06:00:00.000Z"
+    "created_at": "2026-12-11T21:00:21.411Z",
+    "updated_at": "2026-12-11T21:21:54.218Z"
   },
   {
     "id": 2,

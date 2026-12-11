@@ -1,16 +1,16 @@
 [
   {
-    "id": 2,
+    "id": 3,
     "customer_code": "CLT-002",
-    "name": "__VERIFY_ERP_TEST__",
-    "organization": "Test Org",
-    "mobile": "01700000099",
-    "email": "verify@nexsolia.com",
-    "address": "Mirpur DOHS",
+    "name": "Md. Ariful Islam",
+    "organization": "LUNVIA",
+    "mobile": "01789825487",
+    "email": "",
+    "address": "Kathal Bagan Bazar, Green Road",
     "city": "Dhaka",
     "notes": "",
-    "created_at": "2026-12-11T21:02:03.381Z",
-    "updated_at": "2026-12-11T21:02:03.381Z"
+    "created_at": "2026-12-11T21:36:17.764Z",
+    "updated_at": "2026-12-11T21:36:17.764Z"
   },
   {
     "id": 1,

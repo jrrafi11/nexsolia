@@ -1,0 +1,118 @@
+[
+  {
+    "id": 1,
+    "quote_no": "NXS-QT-2026-001",
+    "lead_id": 1,
+    "customer_id": 1,
+    "status": "converted",
+    "issue_date": "09 December 2026",
+    "valid_until": "24 December 2026",
+    "solution_subtitle": "Nexsolia — Security Solution",
+    "client_name": "Symum Razu",
+    "client_org": "Reliance Universal School",
+    "client_mobile": "01711371696",
+    "client_email": "",
+    "client_address": "Room No. 202 (1st Floor), Peerjangi Mazar Masjid Complex, Motijheel, Dhaka-1000",
+    "items": [
+      {
+        "id": "qitem-1",
+        "item_type": "product",
+        "product_id": null,
+        "service_id": null,
+        "name": "Tuya Wi-Fi Camera",
+        "description": "WiFi 5G/2.4GHz Indoor Video Surveillance Cam Auto Tracking PTZ Security Cameras",
+        "image": "/uploads/invoices/sample-tuya-camera.png",
+        "qty": 3,
+        "unit_price": 3600
+      },
+      {
+        "id": "qitem-2",
+        "item_type": "product",
+        "product_id": null,
+        "service_id": null,
+        "name": "Faster 64 GB Memory Card",
+        "description": "High speed memory card compatible with CC camera",
+        "image": "/uploads/invoices/sample-memory-card.png",
+        "qty": 2,
+        "unit_price": 1350
+      },
+      {
+        "id": "qitem-3",
+        "item_type": "service",
+        "product_id": null,
+        "service_id": 1,
+        "name": "Installation & Service Charge",
+        "description": "On-site 3 camera setups, 2 cameras repositioning, pairing, configuration",
+        "image": "",
+        "qty": 1,
+        "unit_price": 2000
+      }
+    ],
+    "discount_type": "flat",
+    "discount_value": 0,
+    "vat_percent": 0,
+    "subtotal": 15500,
+    "grand_total": 15500,
+    "policy_template_id": 1,
+    "warranty_summary": [
+      {
+        "coverage": "Cameras & Memory Cards",
+        "period": "Refer to the accompanying Policy Document.",
+        "charge": "Refer to the accompanying Policy Document."
+      },
+      {
+        "coverage": "Installation & Service",
+        "period": "Refer to the accompanying Policy Document.",
+        "charge": "Refer to the accompanying Policy Document."
+      }
+    ],
+    "notes": [
+      "Prices are per unit and exclude VAT unless stated otherwise."
+    ],
+    "include_policy_page": true,
+    "policy_heading": "Warranty & Service Policy",
+    "customer_sig_note": "Proposal Approved & Purchase Confirmed",
+    "auth_sig_note": "Smart Home Automation — Security Solution",
+    "product_warranty_items": [
+      {
+        "title": "Tuya Wi-Fi Camera",
+        "text": "3 Years official warranty from the date of invoice."
+      },
+      {
+        "title": "64 GB High-Speed Memory Card",
+        "text": "3 Years warranty from the date of invoice. The original packaging (box/packet) must be preserved and presented when claiming warranty service."
+      }
+    ],
+    "service_warranty_items": [
+      {
+        "title": "Year 1 (After Installation)",
+        "text": "100% Free service warranty (covers remote troubleshooting, on-site fault visits, configuration & app/firmware updates)."
+      },
+      {
+        "title": "From Year 2 Onwards",
+        "text": "Paid service applies; charges will be determined based on the type and scope of service required."
+      }
+    ],
+    "hardware_policy_items": [
+      {
+        "title": "Manufacturing & Internal Defects (Covered)",
+        "text": "If any camera or memory card stops functioning automatically due to internal hardware or manufacturing defects under normal usage, it will be repaired or replaced free of cost within the 3-year warranty period."
+      },
+      {
+        "title": "External Damage Exclusions (Not Covered)",
+        "text": "Warranty will be void and no free claim will be applicable if damage occurs due to external causes — including physical impact, drops, breakage, water/liquid or moisture exposure, electrical short-circuit, high voltage fluctuation, lightning, burn marks, misuse, or unauthorized repair/tampering."
+      },
+      {
+        "title": "Replacement Processing Time",
+        "text": "In the event of a valid warranty replacement, a processing period of 15–20 working days is required for technical verification and replacement delivery."
+      },
+      {
+        "title": "Claim Requirement",
+        "text": "This original invoice must be preserved and presented to avail any product or service warranty."
+      }
+    ],
+    "converted_invoice_id": 1,
+    "created_at": "2026-12-09T11:00:00.000Z",
+    "updated_at": "2026-12-10T06:00:00.000Z"
+  }
+]
