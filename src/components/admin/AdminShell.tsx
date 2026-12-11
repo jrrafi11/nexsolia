@@ -22,6 +22,7 @@ import {
   User,
   FolderTree,
   Award,
+  FileText,
 } from "lucide-react";
 import { ROLE_LABELS } from "@/lib/auth";
 import { UserRole } from "@/lib/users";
@@ -224,6 +225,17 @@ export default function AdminShell({
                 <ShoppingCart className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
                 <span>Orders & Sales</span>
               </Link>
+              <Link
+                href="/admin/invoices"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/invoices")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <FileText className="w-4 h-4 text-[#02A5F2] group-hover:scale-110 transition-transform" />
+                <span>Invoices & Warranty</span>
+              </Link>
             </>
           )}
 
@@ -304,7 +316,7 @@ export default function AdminShell({
       {/* Main Body */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="h-16 border-b border-slate-800/80 bg-[#0a192f]/80 backdrop-blur px-6 flex items-center justify-between sticky top-0 z-30">
+        <header className="admin-topbar h-16 border-b border-slate-800/80 bg-[#0a192f]/80 backdrop-blur px-6 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-4">
             <div className="text-sm text-slate-400 flex items-center gap-2">
               <Layers className="w-4 h-4 text-[#02A5F2]" />
@@ -395,7 +407,7 @@ export default function AdminShell({
         )}
 
         {/* Content */}
-        <main className="p-6 md:p-8 flex-1 overflow-y-auto">
+        <main className="admin-main p-6 md:p-8 flex-1 overflow-y-auto">
           {children}
         </main>
       </div>
