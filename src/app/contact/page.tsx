@@ -121,16 +121,59 @@ export default function ContactPage() {
   const { lang } = useLanguage();
   const t = CONTACT_I18N[lang];
 
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [propertyType, setPropertyType] = useState(t.propTypes[0]);
+  const [propertyStage, setPropertyStage] = useState(t.propStages[0]);
+  const [notes, setNotes] = useState("");
   const [selectedSystems, setSelectedSystems] = useState<string[]>([
     t.systems[0],
     t.systems[1],
   ]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [leadCode, setLeadCode] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const toggleSystem = (sys: string) => {
     setSelectedSystems((prev) =>
       prev.includes(sys) ? prev.filter((s) => s !== sys) : [...prev, sys]
     );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !phone.trim() || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          mobile: phone.trim(),
+          property_type: propertyType,
+          property_stage: propertyStage,
+          interested_systems: selectedSystems,
+          notes: notes.trim(),
+          address: notes.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to submit consultation request.");
+      }
+      setLeadCode(data.lead_code || null);
+      setSubmitted(true);
+      setName("");
+      setPhone("");
+      setNotes("");
+    } catch (err: any) {
+      setSubmitError(err?.message || "Unable to submit right now. Please message us on WhatsApp.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -264,22 +307,28 @@ export default function ContactPage() {
                 <p className="text-sm text-[#5B6B7D] max-w-md mx-auto mt-2">
                   {t.receivedDesc}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="mt-6 px-6 py-3 rounded-xl bg-[#071D3A] text-white text-xs font-extrabold cursor-pointer"
-                >
-                  {t.receivedBtn}
-                </button>
+                {leadCode && (
+                  <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F4F8FC] border border-[#d6e4f2] text-xs font-extrabold text-[#071D3A]">
+                    Reference ID: <span className="font-mono text-[#0877E8]">{leadCode}</span>
+                  </div>
+                )}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="mt-6 px-6 py-3 rounded-xl bg-[#071D3A] text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    {t.receivedBtn}
+                  </button>
+                </div>
               </div>
             ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setSubmitted(true);
-                }}
-                className="space-y-5"
-              >
+              <form onSubmit={handleSubmit} className="space-y-5">
+                {submitError && (
+                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    {submitError}
+                  </div>
+                )}
                 <div>
                   <span className="text-xs font-extrabold uppercase tracking-widest text-[#0877E8]">
                     {t.formKicker}
@@ -297,6 +346,8 @@ export default function ContactPage() {
                     <input
                       type="text"
                       required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
                       placeholder={t.namePh}
                       className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]"
                     />
@@ -308,6 +359,8 @@ export default function ContactPage() {
                     <input
                       type="tel"
                       required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
                       placeholder={t.phonePh}
                       className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]"
                     />
@@ -319,9 +372,13 @@ export default function ContactPage() {
                     <label className="block text-xs font-extrabold text-[#071D3A] mb-1.5">
                       {t.propTypeLbl}
                     </label>
-                    <select className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]">
+                    <select
+                      value={propertyType}
+                      onChange={(e) => setPropertyType(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]"
+                    >
                       {t.propTypes.map((opt) => (
-                        <option key={opt}>{opt}</option>
+                        <option key={opt} value={opt}>{opt}</option>
                       ))}
                     </select>
                   </div>
@@ -329,9 +386,13 @@ export default function ContactPage() {
                     <label className="block text-xs font-extrabold text-[#071D3A] mb-1.5">
                       {t.propStageLbl}
                     </label>
-                    <select className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]">
+                    <select
+                      value={propertyStage}
+                      onChange={(e) => setPropertyStage(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]"
+                    >
                       {t.propStages.map((opt) => (
-                        <option key={opt}>{opt}</option>
+                        <option key={opt} value={opt}>{opt}</option>
                       ))}
                     </select>
                   </div>
@@ -368,6 +429,8 @@ export default function ContactPage() {
                   </label>
                   <textarea
                     rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
                     placeholder={t.locPh}
                     className="w-full px-4 py-3 rounded-xl bg-[#F4F8FC] border border-[#d6e4f2] text-sm text-[#071D3A] focus:outline-none focus:border-[#0877E8]"
                   />
@@ -375,9 +438,10 @@ export default function ContactPage() {
 
                 <button
                   type="submit"
-                  className="w-full py-4 rounded-xl bg-gradient-to-r from-[#0067E0] to-[#02A5F2] text-white text-sm font-extrabold shadow-[0_12px_30px_rgba(8,119,232,0.3)] hover:-translate-y-0.5 transition cursor-pointer"
+                  disabled={submitting}
+                  className="w-full py-4 rounded-xl bg-gradient-to-r from-[#0067E0] to-[#02A5F2] text-white text-sm font-extrabold shadow-[0_12px_30px_rgba(8,119,232,0.3)] hover:-translate-y-0.5 transition cursor-pointer disabled:opacity-60"
                 >
-                  {t.submitBtn}
+                  {submitting ? "Submitting..." : t.submitBtn}
                 </button>
               </form>
             )}

@@ -1,0 +1,71 @@
+[
+  {
+    "id": 1,
+    "lead_code": "LD-2026-001",
+    "customer_id": 1,
+    "name": "Symum Razu",
+    "organization": "Reliance Universal School",
+    "mobile": "01711371696",
+    "email": "",
+    "address": "Room No. 202 (1st Floor), Peerjangi Mazar Masjid Complex, Motijheel, Dhaka-1000",
+    "source": "phone",
+    "stage": "won",
+    "property_type": "School / Educational Institute",
+    "property_stage": "Already Finished / Lived-In",
+    "interested_systems": [
+      "Indoor Wi-Fi PTZ Cameras (3x)",
+      "On-site Setup & Repositioning"
+    ],
+    "estimated_budget": 15500,
+    "assigned_to": "Admin",
+    "next_followup_at": "",
+    "notes": "3 Tuya cameras + 2 64GB cards + setup completed. Invoice NXS-2026-001 issued.",
+    "activity_log": [
+      {
+        "id": "act-1",
+        "type": "system",
+        "message": "Lead converted & invoiced as NXS-2026-001 (৳15,500).",
+        "by": "System",
+        "at": "2026-12-10T06:00:00.000Z"
+      }
+    ],
+    "quotation_id": 1,
+    "created_at": "2026-12-09T09:00:00.000Z",
+    "updated_at": "2026-12-10T06:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "lead_code": "LD-2026-002",
+    "customer_id": null,
+    "name": "Tariqul Islam",
+    "organization": "Gulshan-2 Residence",
+    "mobile": "+8801712004455",
+    "email": "",
+    "address": "Road 71, Gulshan-2, Dhaka",
+    "source": "website_contact",
+    "stage": "site_survey",
+    "property_type": "Duplex Villa / Penthouse",
+    "property_stage": "Interior Design / False Ceiling Stage",
+    "interested_systems": [
+      "3D Face ID Smart Door Lock",
+      "Touch Panel Switches",
+      "Smart Roller / Slider Curtains"
+    ],
+    "estimated_budget": 185000,
+    "assigned_to": "Admin",
+    "next_followup_at": "2026-12-14",
+    "notes": "Requested Aqara Smart Lock U200, Hub M3, and Living Room Curtain Drivers.",
+    "activity_log": [
+      {
+        "id": "act-2",
+        "type": "call",
+        "message": "Spoke on phone; scheduled site survey at Gulshan-2 apartment.",
+        "by": "Admin",
+        "at": "2026-12-11T10:30:00.000Z"
+      }
+    ],
+    "quotation_id": null,
+    "created_at": "2026-12-11T08:00:00.000Z",
+    "updated_at": "2026-12-11T10:30:00.000Z"
+  }
+]

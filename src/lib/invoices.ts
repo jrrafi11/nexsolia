@@ -1,53 +1,23 @@
 import fs from "fs";
 import path from "path";
-import { pool, pgConnected, ensureInit } from "./db";
+import { pool, pgConnected, ensureInit, updateDbProductStock } from "./db";
+import {
+  type ErpLineItem,
+  type WarrantyCoverageRow,
+  type WarrantyPolicyBullet,
+  type InvoicePaymentRecord,
+  type InvoiceRecord,
+  computeDocumentFinancials,
+} from "./erp-types";
 
-export interface InvoiceLineItem {
-  id: string;
-  name: string;
-  description: string;
-  image?: string;
-  qty: number;
-  unit_price: number;
-}
-
-export interface WarrantyCoverageRow {
-  coverage: string;
-  period: string;
-  charge: string;
-}
-
-export interface WarrantyPolicyBullet {
-  title: string;
-  text: string;
-}
-
-export interface InvoiceRecord {
-  id: number;
-  invoice_no: string;
-  invoice_date: string;
-  solution_subtitle: string;
-  payment_status: "unpaid" | "paid" | "partial";
-  client_name: string;
-  client_org: string;
-  client_mobile: string;
-  client_email: string;
-  client_address: string;
-  items: InvoiceLineItem[];
-  discount: number;
-  vat_percent: number;
-  warranty_summary: WarrantyCoverageRow[];
-  notes: string[];
-  include_policy_page: boolean;
-  policy_heading?: string;
-  customer_sig_note?: string;
-  auth_sig_note?: string;
-  product_warranty_items: WarrantyPolicyBullet[];
-  service_warranty_items: WarrantyPolicyBullet[];
-  hardware_policy_items: WarrantyPolicyBullet[];
-  created_at: string;
-  updated_at: string;
-}
+export type {
+  ErpLineItem,
+  ErpLineItem as InvoiceLineItem,
+  WarrantyCoverageRow,
+  WarrantyPolicyBullet,
+  InvoicePaymentRecord,
+  InvoiceRecord,
+};
 
 const INVOICES_STORE_PATH = path.join(
   process.cwd(),
@@ -59,7 +29,10 @@ const INVOICES_STORE_PATH = path.join(
 export const DEFAULT_SEED_INVOICE: InvoiceRecord = {
   id: 1,
   invoice_no: "NXS-2026-001",
+  customer_id: 1,
+  quotation_id: null,
   invoice_date: "10 December 2026",
+  due_date: "10 December 2026",
   solution_subtitle: "Nexsolia — Security Solution",
   payment_status: "unpaid",
   client_name: "Symum Razu",
@@ -71,6 +44,9 @@ export const DEFAULT_SEED_INVOICE: InvoiceRecord = {
   items: [
     {
       id: "item-1",
+      item_type: "product",
+      product_id: null,
+      service_id: null,
       name: "Tuya Wi-Fi Camera",
       description:
         "WiFi 5G/2.4GHz Indoor Video Surveillance Cam Auto Tracking PTZ Security Cameras",
@@ -80,6 +56,9 @@ export const DEFAULT_SEED_INVOICE: InvoiceRecord = {
     },
     {
       id: "item-2",
+      item_type: "product",
+      product_id: null,
+      service_id: null,
       name: "Faster 64 GB Memory Card",
       description: "High speed memory card compatible with CC camera",
       image: "/uploads/invoices/sample-memory-card.png",
@@ -88,6 +67,9 @@ export const DEFAULT_SEED_INVOICE: InvoiceRecord = {
     },
     {
       id: "item-3",
+      item_type: "service",
+      product_id: null,
+      service_id: 1,
       name: "Installation & Service Charge",
       description:
         "On-site 3 camera setups, 2 cameras repositioning, pairing, configuration",
@@ -96,8 +78,14 @@ export const DEFAULT_SEED_INVOICE: InvoiceRecord = {
       unit_price: 2000,
     },
   ],
+  discount_type: "flat",
   discount: 0,
   vat_percent: 0,
+  amount_paid: 0,
+  balance_due: 15500,
+  payments: [],
+  stock_deducted: false,
+  policy_template_id: 1,
   warranty_summary: [
     {
       coverage: "3 Camera & 2 Memory cards",
@@ -167,7 +155,10 @@ async function ensureInvoicesTable(): Promise<void> {
       CREATE TABLE IF NOT EXISTS nexsolia_invoices (
         id SERIAL PRIMARY KEY,
         invoice_no TEXT UNIQUE NOT NULL,
+        customer_id INTEGER,
+        quotation_id INTEGER,
         invoice_date TEXT NOT NULL,
+        due_date TEXT DEFAULT '',
         solution_subtitle TEXT DEFAULT 'Nexsolia — Security Solution',
         payment_status TEXT DEFAULT 'unpaid',
         client_name TEXT NOT NULL,
@@ -176,8 +167,14 @@ async function ensureInvoicesTable(): Promise<void> {
         client_email TEXT DEFAULT '',
         client_address TEXT DEFAULT '',
         items JSONB DEFAULT '[]'::jsonb,
+        discount_type TEXT DEFAULT 'flat',
         discount NUMERIC DEFAULT 0,
         vat_percent NUMERIC DEFAULT 0,
+        amount_paid NUMERIC(12, 2) DEFAULT 0,
+        balance_due NUMERIC(12, 2) DEFAULT 0,
+        payments JSONB DEFAULT '[]'::jsonb,
+        stock_deducted BOOLEAN DEFAULT FALSE,
+        policy_template_id INTEGER,
         warranty_summary JSONB DEFAULT '[]'::jsonb,
         notes JSONB DEFAULT '[]'::jsonb,
         include_policy_page BOOLEAN DEFAULT TRUE,
@@ -191,23 +188,40 @@ async function ensureInvoicesTable(): Promise<void> {
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
-    await pool.query(`ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS policy_heading TEXT DEFAULT 'Warranty & Service Policy'`);
-    await pool.query(`ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS customer_sig_note TEXT DEFAULT 'Received goods in good condition'`);
-    await pool.query(`ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS auth_sig_note TEXT DEFAULT 'Smart Home Automation — Security Solution'`);
+
+    await pool.query(`
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS customer_id INTEGER;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS quotation_id INTEGER;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS due_date TEXT DEFAULT '';
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS discount_type TEXT DEFAULT 'flat';
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS amount_paid NUMERIC(12, 2) DEFAULT 0;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS balance_due NUMERIC(12, 2) DEFAULT 0;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS payments JSONB DEFAULT '[]'::jsonb;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN DEFAULT FALSE;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS policy_template_id INTEGER;
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS policy_heading TEXT DEFAULT 'Warranty & Service Policy';
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS customer_sig_note TEXT DEFAULT 'Received goods in good condition';
+      ALTER TABLE nexsolia_invoices ADD COLUMN IF NOT EXISTS auth_sig_note TEXT DEFAULT 'Smart Home Automation — Security Solution';
+    `);
 
     const cntRes = await pool.query("SELECT COUNT(*) FROM nexsolia_invoices");
     if (Number(cntRes.rows[0].count) === 0) {
       const s = DEFAULT_SEED_INVOICE;
       await pool.query(
         `INSERT INTO nexsolia_invoices (
-          invoice_no, invoice_date, solution_subtitle, payment_status,
+          invoice_no, customer_id, quotation_id, invoice_date, due_date, solution_subtitle, payment_status,
           client_name, client_org, client_mobile, client_email, client_address,
-          items, discount, vat_percent, warranty_summary, notes,
-          include_policy_page, product_warranty_items, service_warranty_items, hardware_policy_items
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13::jsonb,$14::jsonb,$15,$16::jsonb,$17::jsonb,$18::jsonb)`,
+          items, discount_type, discount, vat_percent, amount_paid, balance_due, payments,
+          stock_deducted, policy_template_id, warranty_summary, notes,
+          include_policy_page, policy_heading, customer_sig_note, auth_sig_note,
+          product_warranty_items, service_warranty_items, hardware_policy_items
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19::jsonb,$20,$21,$22::jsonb,$23::jsonb,$24,$25,$26,$27,$28::jsonb,$29::jsonb,$30::jsonb)`,
         [
           s.invoice_no,
+          s.customer_id,
+          s.quotation_id,
           s.invoice_date,
+          s.due_date,
           s.solution_subtitle,
           s.payment_status,
           s.client_name,
@@ -216,11 +230,20 @@ async function ensureInvoicesTable(): Promise<void> {
           s.client_email,
           s.client_address,
           JSON.stringify(s.items),
+          s.discount_type,
           s.discount,
           s.vat_percent,
+          s.amount_paid,
+          s.balance_due,
+          JSON.stringify(s.payments),
+          s.stock_deducted,
+          s.policy_template_id,
           JSON.stringify(s.warranty_summary),
           JSON.stringify(s.notes),
           s.include_policy_page,
+          s.policy_heading,
+          s.customer_sig_note,
+          s.auth_sig_note,
           JSON.stringify(s.product_warranty_items),
           JSON.stringify(s.service_warranty_items),
           JSON.stringify(s.hardware_policy_items),
@@ -246,7 +269,7 @@ function readLocalInvoices(): InvoiceRecord[] {
     const raw = fs.readFileSync(INVOICES_STORE_PATH, "utf8");
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) && parsed.length > 0
-      ? parsed
+      ? parsed.map(normalizeRow)
       : [DEFAULT_SEED_INVOICE];
   } catch {
     return [DEFAULT_SEED_INVOICE];
@@ -266,25 +289,61 @@ function writeLocalInvoices(list: InvoiceRecord[]) {
 }
 
 function normalizeRow(r: any): InvoiceRecord {
+  const items: ErpLineItem[] = Array.isArray(r.items) ? r.items : [];
+  const discountType = r.discount_type === "percent" ? "percent" : "flat";
+  const discount = Number(r.discount || 0);
+  const vatPercent = Number(r.vat_percent || 0);
+  const payments: InvoicePaymentRecord[] = Array.isArray(r.payments)
+    ? r.payments
+    : [];
+
+  const paidFromLedger =
+    payments.length > 0
+      ? payments.reduce((sum, p) => sum + Number(p.amount || 0), 0)
+      : Number(r.amount_paid || 0);
+
+  const fin = computeDocumentFinancials({
+    items,
+    discount_type: discountType,
+    discount_value: discount,
+    vat_percent: vatPercent,
+    amount_paid: paidFromLedger,
+  });
+
+  const derivedStatus: "unpaid" | "paid" | "partial" =
+    r.payment_status === "paid" || (fin.grandTotal > 0 && fin.balanceDue <= 0 && paidFromLedger > 0)
+      ? "paid"
+      : r.payment_status === "partial" || (paidFromLedger > 0 && fin.balanceDue > 0)
+      ? "partial"
+      : "unpaid";
+
   return {
     id: Number(r.id),
     invoice_no: String(r.invoice_no || ""),
+    customer_id: r.customer_id ? Number(r.customer_id) : null,
+    quotation_id: r.quotation_id ? Number(r.quotation_id) : null,
     invoice_date: String(r.invoice_date || ""),
+    due_date: String(r.due_date || ""),
     solution_subtitle: String(
       r.solution_subtitle || "Nexsolia — Security Solution"
     ),
-    payment_status:
-      r.payment_status === "paid" || r.payment_status === "partial"
-        ? r.payment_status
-        : "unpaid",
+    payment_status: derivedStatus,
     client_name: String(r.client_name || ""),
     client_org: String(r.client_org || ""),
     client_mobile: String(r.client_mobile || ""),
     client_email: String(r.client_email || ""),
     client_address: String(r.client_address || ""),
-    items: Array.isArray(r.items) ? r.items : [],
-    discount: Number(r.discount || 0),
-    vat_percent: Number(r.vat_percent || 0),
+    items,
+    discount_type: discountType,
+    discount,
+    vat_percent: vatPercent,
+    amount_paid: paidFromLedger,
+    balance_due: fin.balanceDue,
+    payments,
+    stock_deducted: Boolean(r.stock_deducted),
+    policy_template_id: r.policy_template_id
+      ? Number(r.policy_template_id)
+      : null,
     warranty_summary: Array.isArray(r.warranty_summary)
       ? r.warranty_summary
       : [],
@@ -347,42 +406,68 @@ export async function getInvoiceById(id: number): Promise<InvoiceRecord | null> 
   return readLocalInvoices().find((i) => i.id === id) || null;
 }
 
+export async function getNextInvoiceNumber(): Promise<string> {
+  const existing = await listInvoices();
+  const year = new Date().getFullYear();
+  let maxSeq = 0;
+  for (const inv of existing) {
+    const m = inv.invoice_no.match(/(\d+)$/);
+    if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
+  }
+  return `NXS-${year}-${String(maxSeq + 1).padStart(3, "0")}`;
+}
+
 export async function createInvoice(
-  data: Omit<InvoiceRecord, "id" | "created_at" | "updated_at">
+  data: Partial<Omit<InvoiceRecord, "id" | "created_at" | "updated_at">> & {
+    invoice_no: string;
+    client_name: string;
+  }
 ): Promise<InvoiceRecord> {
   await ensureInvoicesTable();
+  const normalized = normalizeRow({ ...data, id: 0 });
+
   if (pgConnected && pool) {
     const res = await pool.query(
       `INSERT INTO nexsolia_invoices (
-        invoice_no, invoice_date, solution_subtitle, payment_status,
+        invoice_no, customer_id, quotation_id, invoice_date, due_date, solution_subtitle, payment_status,
         client_name, client_org, client_mobile, client_email, client_address,
-        items, discount, vat_percent, warranty_summary, notes,
+        items, discount_type, discount, vat_percent, amount_paid, balance_due, payments,
+        stock_deducted, policy_template_id, warranty_summary, notes,
         include_policy_page, policy_heading, customer_sig_note, auth_sig_note,
         product_warranty_items, service_warranty_items, hardware_policy_items
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13::jsonb,$14::jsonb,$15,$16,$17,$18,$19::jsonb,$20::jsonb,$21::jsonb)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19::jsonb,$20,$21,$22::jsonb,$23::jsonb,$24,$25,$26,$27,$28::jsonb,$29::jsonb,$30::jsonb)
       RETURNING *`,
       [
-        data.invoice_no,
-        data.invoice_date,
-        data.solution_subtitle,
-        data.payment_status,
-        data.client_name,
-        data.client_org,
-        data.client_mobile,
-        data.client_email,
-        data.client_address,
-        JSON.stringify(data.items || []),
-        Number(data.discount || 0),
-        Number(data.vat_percent || 0),
-        JSON.stringify(data.warranty_summary || []),
-        JSON.stringify(data.notes || []),
-        data.include_policy_page !== false,
-        String(data.policy_heading || "Warranty & Service Policy"),
-        String(data.customer_sig_note || "Received goods in good condition"),
-        String(data.auth_sig_note || "Smart Home Automation — Security Solution"),
-        JSON.stringify(data.product_warranty_items || []),
-        JSON.stringify(data.service_warranty_items || []),
-        JSON.stringify(data.hardware_policy_items || []),
+        normalized.invoice_no,
+        normalized.customer_id,
+        normalized.quotation_id,
+        normalized.invoice_date,
+        normalized.due_date,
+        normalized.solution_subtitle,
+        normalized.payment_status,
+        normalized.client_name,
+        normalized.client_org,
+        normalized.client_mobile,
+        normalized.client_email,
+        normalized.client_address,
+        JSON.stringify(normalized.items),
+        normalized.discount_type,
+        normalized.discount,
+        normalized.vat_percent,
+        normalized.amount_paid,
+        normalized.balance_due,
+        JSON.stringify(normalized.payments),
+        normalized.stock_deducted,
+        normalized.policy_template_id,
+        JSON.stringify(normalized.warranty_summary),
+        JSON.stringify(normalized.notes),
+        normalized.include_policy_page,
+        normalized.policy_heading,
+        normalized.customer_sig_note,
+        normalized.auth_sig_note,
+        JSON.stringify(normalized.product_warranty_items),
+        JSON.stringify(normalized.service_warranty_items),
+        JSON.stringify(normalized.hardware_policy_items),
       ]
     );
     const created = normalizeRow(res.rows[0]);
@@ -395,7 +480,7 @@ export async function createInvoice(
   const nextId = local.reduce((m, x) => Math.max(m, x.id), 0) + 1;
   const now = new Date().toISOString();
   const created: InvoiceRecord = {
-    ...data,
+    ...normalized,
     id: nextId,
     created_at: now,
     updated_at: now,
@@ -412,43 +497,55 @@ export async function updateInvoice(
   const existing = await getInvoiceById(id);
   if (!existing) return null;
 
-  const merged: InvoiceRecord = {
+  const merged = normalizeRow({
     ...existing,
     ...data,
     id,
     updated_at: new Date().toISOString(),
-  };
+  });
 
   if (pgConnected && pool) {
     const res = await pool.query(
       `UPDATE nexsolia_invoices SET
         invoice_no = $1,
-        invoice_date = $2,
-        solution_subtitle = $3,
-        payment_status = $4,
-        client_name = $5,
-        client_org = $6,
-        client_mobile = $7,
-        client_email = $8,
-        client_address = $9,
-        items = $10::jsonb,
-        discount = $11,
-        vat_percent = $12,
-        warranty_summary = $13::jsonb,
-        notes = $14::jsonb,
-        include_policy_page = $15,
-        policy_heading = $16,
-        customer_sig_note = $17,
-        auth_sig_note = $18,
-        product_warranty_items = $19::jsonb,
-        service_warranty_items = $20::jsonb,
-        hardware_policy_items = $21::jsonb,
+        customer_id = $2,
+        quotation_id = $3,
+        invoice_date = $4,
+        due_date = $5,
+        solution_subtitle = $6,
+        payment_status = $7,
+        client_name = $8,
+        client_org = $9,
+        client_mobile = $10,
+        client_email = $11,
+        client_address = $12,
+        items = $13::jsonb,
+        discount_type = $14,
+        discount = $15,
+        vat_percent = $16,
+        amount_paid = $17,
+        balance_due = $18,
+        payments = $19::jsonb,
+        stock_deducted = $20,
+        policy_template_id = $21,
+        warranty_summary = $22::jsonb,
+        notes = $23::jsonb,
+        include_policy_page = $24,
+        policy_heading = $25,
+        customer_sig_note = $26,
+        auth_sig_note = $27,
+        product_warranty_items = $28::jsonb,
+        service_warranty_items = $29::jsonb,
+        hardware_policy_items = $30::jsonb,
         updated_at = NOW()
-      WHERE id = $22
+      WHERE id = $31
       RETURNING *`,
       [
         merged.invoice_no,
+        merged.customer_id,
+        merged.quotation_id,
         merged.invoice_date,
+        merged.due_date,
         merged.solution_subtitle,
         merged.payment_status,
         merged.client_name,
@@ -457,14 +554,20 @@ export async function updateInvoice(
         merged.client_email,
         merged.client_address,
         JSON.stringify(merged.items),
-        Number(merged.discount || 0),
-        Number(merged.vat_percent || 0),
+        merged.discount_type,
+        merged.discount,
+        merged.vat_percent,
+        merged.amount_paid,
+        merged.balance_due,
+        JSON.stringify(merged.payments),
+        merged.stock_deducted,
+        merged.policy_template_id,
         JSON.stringify(merged.warranty_summary),
         JSON.stringify(merged.notes),
-        merged.include_policy_page !== false,
-        String(merged.policy_heading || "Warranty & Service Policy"),
-        String(merged.customer_sig_note || "Received goods in good condition"),
-        String(merged.auth_sig_note || "Smart Home Automation — Security Solution"),
+        merged.include_policy_page,
+        merged.policy_heading,
+        merged.customer_sig_note,
+        merged.auth_sig_note,
         JSON.stringify(merged.product_warranty_items),
         JSON.stringify(merged.service_warranty_items),
         JSON.stringify(merged.hardware_policy_items),
@@ -481,6 +584,117 @@ export async function updateInvoice(
   const local = readLocalInvoices();
   writeLocalInvoices(local.map((x) => (x.id === id ? merged : x)));
   return merged;
+}
+
+export async function recordInvoicePayment(
+  id: number,
+  payment: Omit<InvoicePaymentRecord, "id">
+): Promise<InvoiceRecord | null> {
+  const existing = await getInvoiceById(id);
+  if (!existing) return null;
+
+  const entry: InvoicePaymentRecord = {
+    id: `pay-${Date.now()}`,
+    date: payment.date || new Date().toISOString().slice(0, 10),
+    amount: Math.max(0, Number(payment.amount || 0)),
+    method: payment.method || "Cash",
+    reference: payment.reference || "",
+    note: payment.note || "",
+  };
+
+  const payments = [...(existing.payments || []), entry];
+  const fin = computeDocumentFinancials({
+    items: existing.items,
+    discount_type: existing.discount_type,
+    discount_value: existing.discount,
+    vat_percent: existing.vat_percent,
+    amount_paid: payments.reduce((s, p) => s + Number(p.amount || 0), 0),
+  });
+
+  const payment_status: "unpaid" | "paid" | "partial" =
+    fin.grandTotal > 0 && fin.balanceDue <= 0
+      ? "paid"
+      : fin.amountPaid > 0
+      ? "partial"
+      : "unpaid";
+
+  return updateInvoice(id, {
+    payments,
+    amount_paid: fin.amountPaid,
+    balance_due: fin.balanceDue,
+    payment_status,
+  });
+}
+
+export async function removeInvoicePayment(
+  id: number,
+  paymentId: string
+): Promise<InvoiceRecord | null> {
+  const existing = await getInvoiceById(id);
+  if (!existing) return null;
+
+  const payments = (existing.payments || []).filter((p) => p.id !== paymentId);
+  const fin = computeDocumentFinancials({
+    items: existing.items,
+    discount_type: existing.discount_type,
+    discount_value: existing.discount,
+    vat_percent: existing.vat_percent,
+    amount_paid: payments.reduce((s, p) => s + Number(p.amount || 0), 0),
+  });
+
+  const payment_status: "unpaid" | "paid" | "partial" =
+    fin.grandTotal > 0 && fin.balanceDue <= 0 && fin.amountPaid > 0
+      ? "paid"
+      : fin.amountPaid > 0
+      ? "partial"
+      : "unpaid";
+
+  return updateInvoice(id, {
+    payments,
+    amount_paid: fin.amountPaid,
+    balance_due: fin.balanceDue,
+    payment_status,
+  });
+}
+
+export async function deductInvoiceStock(
+  id: number
+): Promise<{ success: boolean; invoice?: InvoiceRecord; deductedCount: number; error?: string }> {
+  const existing = await getInvoiceById(id);
+  if (!existing) {
+    return { success: false, deductedCount: 0, error: "Invoice not found" };
+  }
+  if (existing.stock_deducted) {
+    return {
+      success: false,
+      invoice: existing,
+      deductedCount: 0,
+      error: "Product stock has already been deducted for this invoice.",
+    };
+  }
+
+  let deductedCount = 0;
+  for (const item of existing.items) {
+    if (item.item_type === "product" && item.product_id && item.qty > 0 && pgConnected && pool) {
+      try {
+        const res = await pool.query(
+          "SELECT id, stock_count FROM nexsolia_products WHERE id = $1",
+          [item.product_id]
+        );
+        if (res.rows.length > 0) {
+          const curStock = Number(res.rows[0].stock_count || 0);
+          const nextStock = Math.max(0, curStock - Number(item.qty));
+          await updateDbProductStock(item.product_id, { stock_count: nextStock });
+          deductedCount++;
+        }
+      } catch (err) {
+        console.warn("Stock deduction item error:", err);
+      }
+    }
+  }
+
+  const updated = await updateInvoice(id, { stock_deducted: true });
+  return { success: true, invoice: updated || existing, deductedCount };
 }
 
 export async function deleteInvoice(id: number): Promise<boolean> {

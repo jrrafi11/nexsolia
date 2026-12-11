@@ -23,6 +23,10 @@ import {
   FolderTree,
   Award,
   FileText,
+  Target,
+  FileCheck2,
+  Wrench,
+  BookUser,
 } from "lucide-react";
 import { ROLE_LABELS } from "@/lib/auth";
 import { UserRole } from "@/lib/users";
@@ -43,13 +47,16 @@ export default function AdminShell({
   } | null>(null);
   const [unauthWarning, setUnauthWarning] = useState<string | null>(null);
 
-  // If on login page, render clean container without sidebar/topbar
+  // If on login page or chromeless print view, render without admin sidebar/topbar
   if (pathname === "/admin/login") {
     return (
       <div className="min-h-screen bg-[#071324] text-slate-100 flex flex-col">
         {children}
       </div>
     );
+  }
+  if (pathname?.endsWith("/print")) {
+    return <>{children}</>;
   }
 
   // Check unauthorized query param
@@ -59,11 +66,13 @@ export default function AdminShell({
       if (unauth === "users") {
         setUnauthWarning("Access Restricted: Only Super Admins can manage team members.");
       } else if (unauth === "orders") {
-        setUnauthWarning("Access Restricted: Your role does not have permission to view orders.");
+        setUnauthWarning("Access Restricted: Your role does not have permission to view CRM, sales, or orders.");
+      } else if (unauth === "erp_settings") {
+        setUnauthWarning("Access Restricted: Only Admins and Super Admins can edit ERP policy templates.");
       } else if (unauth === "products") {
-        setUnauthWarning("Access Restricted: Your role does not have permission to view products.");
+        setUnauthWarning("Access Restricted: Your role does not have permission to view products or services.");
       } else if (unauth === "products_edit") {
-        setUnauthWarning("Access Restricted: Your role is read-only or not authorized to edit products.");
+        setUnauthWarning("Access Restricted: Your role is read-only or not authorized to create/edit records.");
       } else {
         setUnauthWarning("Access Restricted: Insufficient privileges for requested resource.");
       }
@@ -109,6 +118,11 @@ export default function AdminShell({
     userRole === "admin" ||
     userRole === "product_manager";
   const canSeeOrders = userRole !== "product_manager";
+  const canEditSales =
+    userRole === "super_admin" ||
+    userRole === "admin" ||
+    userRole === "order_manager";
+  const canSeePolicies = userRole === "super_admin" || userRole === "admin";
   const isSuperAdmin = userRole === "super_admin";
 
   return (
@@ -152,11 +166,75 @@ export default function AdminShell({
             <span>Dashboard</span>
           </Link>
 
-          {/* Catalog Management (Hidden for order_manager) */}
+          {/* CRM & Sales (Hidden for product_manager) */}
+          {canSeeOrders && (
+            <>
+              <div className="pt-3 px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-400">
+                CRM &amp; Sales
+              </div>
+              <Link
+                href="/admin/leads"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/leads")
+                    ? "bg-[#0067E0]/20 text-emerald-400 border border-emerald-500/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <Target className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
+                <span>Leads &amp; Pipeline</span>
+              </Link>
+              <Link
+                href="/admin/customers"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/customers")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <BookUser className="w-4 h-4 text-sky-400 group-hover:scale-110 transition-transform" />
+                <span>Client Directory</span>
+              </Link>
+              <Link
+                href="/admin/quotations"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/quotations")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <FileCheck2 className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                <span>Quotations</span>
+              </Link>
+              <Link
+                href="/admin/invoices"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/invoices")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <FileText className="w-4 h-4 text-[#02A5F2] group-hover:scale-110 transition-transform" />
+                <span>Invoices &amp; Payments</span>
+              </Link>
+              <Link
+                href="/admin/orders"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/orders")
+                    ? "bg-[#0067E0]/20 text-amber-400 border border-amber-500/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <ShoppingCart className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                <span>Store Orders</span>
+              </Link>
+            </>
+          )}
+
+          {/* Catalog & Services (Hidden for order_manager) */}
           {canSeeProducts && (
             <>
               <div className="pt-3 px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-400">
-                Catalog
+                Catalog &amp; Services
               </div>
               <Link
                 href="/admin/products"
@@ -184,6 +262,17 @@ export default function AdminShell({
                 </Link>
               )}
               <Link
+                href="/admin/services"
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
+                  isActive("/admin/services")
+                    ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                }`}
+              >
+                <Wrench className="w-4 h-4 text-teal-400 group-hover:scale-110 transition-transform" />
+                <span>Services &amp; Installation</span>
+              </Link>
+              <Link
                 href="/admin/categories"
                 className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
                   isActive("/admin/categories")
@@ -208,33 +297,22 @@ export default function AdminShell({
             </>
           )}
 
-          {/* Sales & Orders (Hidden for product_manager) */}
-          {canSeeOrders && (
+          {/* ERP Settings (Admin & Super Admin) */}
+          {canSeePolicies && (
             <>
               <div className="pt-3 px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-400">
-                Sales
+                ERP Settings
               </div>
               <Link
-                href="/admin/orders"
+                href="/admin/policies"
                 className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
-                  isActive("/admin/orders")
-                    ? "bg-[#0067E0]/20 text-amber-400 border border-amber-500/30 shadow-sm"
-                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
-                }`}
-              >
-                <ShoppingCart className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                <span>Orders & Sales</span>
-              </Link>
-              <Link
-                href="/admin/invoices"
-                className={`flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all group ${
-                  isActive("/admin/invoices")
+                  isActive("/admin/policies")
                     ? "bg-[#0067E0]/20 text-[#02A5F2] border border-[#02A5F2]/30 shadow-sm"
                     : "text-slate-300 hover:text-white hover:bg-slate-800/60"
                 }`}
               >
-                <FileText className="w-4 h-4 text-[#02A5F2] group-hover:scale-110 transition-transform" />
-                <span>Invoices & Warranty</span>
+                <ShieldCheck className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
+                <span>Warranty &amp; Policy</span>
               </Link>
             </>
           )}
@@ -340,6 +418,25 @@ export default function AdminShell({
                   {roleMeta.label}
                 </span>
               </div>
+            )}
+
+            {canEditSales && (
+              <>
+                <Link
+                  href="/admin/quotations/new"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition-all"
+                >
+                  <FileCheck2 className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline">+ New Quote</span>
+                </Link>
+                <Link
+                  href="/admin/invoices/new"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 transition-all"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline">+ New Invoice</span>
+                </Link>
+              </>
             )}
 
             {canEditProducts && (

@@ -47,28 +47,50 @@ export function proxy(req: NextRequest) {
       }
     }
 
-    // 4b. Orders API: product_manager cannot view or manage orders
-    if (pathname.startsWith("/api/admin/orders")) {
+    // 4b. Orders & CRM/Sales API: product_manager cannot view or manage orders, leads, customers, quotations, or invoices
+    if (
+      pathname.startsWith("/api/admin/orders") ||
+      pathname.startsWith("/api/admin/leads") ||
+      pathname.startsWith("/api/admin/customers") ||
+      pathname.startsWith("/api/admin/quotations") ||
+      pathname.startsWith("/api/admin/invoices")
+    ) {
       if (session.role === "product_manager") {
         return NextResponse.json(
           {
             error: "Forbidden",
-            message: "Product Managers do not have access to customer orders.",
+            message: "Product Managers do not have access to CRM, sales, quotations, invoices, or orders.",
+          },
+          { status: 403 }
+        );
+      }
+      const method = req.method.toUpperCase();
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && session.role === "viewer") {
+        return NextResponse.json(
+          {
+            error: "Forbidden",
+            message: "Viewer role is read-only and cannot modify sales or CRM records.",
           },
           { status: 403 }
         );
       }
     }
 
-    // 4c. Products modification API (POST, PUT, DELETE): order_manager and viewer cannot modify
-    if (pathname.startsWith("/api/admin/products")) {
+    // 4c. Catalog & Policy API (POST, PUT, PATCH, DELETE): order_manager and viewer cannot modify
+    if (
+      pathname.startsWith("/api/admin/products") ||
+      pathname.startsWith("/api/admin/categories") ||
+      pathname.startsWith("/api/admin/brands") ||
+      pathname.startsWith("/api/admin/services") ||
+      pathname.startsWith("/api/admin/policies")
+    ) {
       const method = req.method.toUpperCase();
       if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
         if (session.role === "order_manager" || session.role === "viewer") {
           return NextResponse.json(
             {
               error: "Forbidden",
-              message: "You do not have permission to modify products.",
+              message: "You do not have permission to modify catalog, services, or policy settings.",
             },
             { status: 403 }
           );
@@ -101,12 +123,27 @@ export function proxy(req: NextRequest) {
       }
     }
 
-    // 5b. /admin/orders -> product_manager blocked
-    if (pathname.startsWith("/admin/orders")) {
+    // 5b. CRM, Sales, Quotations, Invoices, Orders -> product_manager blocked
+    if (
+      pathname.startsWith("/admin/orders") ||
+      pathname.startsWith("/admin/leads") ||
+      pathname.startsWith("/admin/customers") ||
+      pathname.startsWith("/admin/quotations") ||
+      pathname.startsWith("/admin/invoices")
+    ) {
       if (session.role === "product_manager") {
         const url = req.nextUrl.clone();
         url.pathname = "/admin";
         url.search = "?unauthorized=orders";
+        return NextResponse.redirect(url);
+      }
+      if (
+        (pathname === "/admin/quotations/new" || pathname === "/admin/invoices/new") &&
+        session.role === "viewer"
+      ) {
+        const url = req.nextUrl.clone();
+        url.pathname = "/admin";
+        url.search = "?unauthorized=products_edit";
         return NextResponse.redirect(url);
       }
     }
@@ -121,16 +158,27 @@ export function proxy(req: NextRequest) {
       }
     }
 
-    // 5d. /admin/products, /admin/categories, /admin/brands -> order_manager blocked
+    // 5d. /admin/products, /admin/categories, /admin/brands, /admin/services -> order_manager blocked
     if (
       pathname.startsWith("/admin/products") ||
       pathname.startsWith("/admin/categories") ||
-      pathname.startsWith("/admin/brands")
+      pathname.startsWith("/admin/brands") ||
+      pathname.startsWith("/admin/services")
     ) {
       if (session.role === "order_manager") {
         const url = req.nextUrl.clone();
         url.pathname = "/admin";
         url.search = "?unauthorized=catalog";
+        return NextResponse.redirect(url);
+      }
+    }
+
+    // 5e. /admin/policies -> order_manager and viewer blocked
+    if (pathname.startsWith("/admin/policies")) {
+      if (session.role === "order_manager" || session.role === "viewer") {
+        const url = req.nextUrl.clone();
+        url.pathname = "/admin";
+        url.search = "?unauthorized=erp_settings";
         return NextResponse.redirect(url);
       }
     }

@@ -26,7 +26,10 @@ export async function POST(request: NextRequest) {
 
     const invoice = await createInvoice({
       invoice_no: String(body.invoice_no).trim(),
+      customer_id: body.customer_id ? Number(body.customer_id) : null,
+      quotation_id: body.quotation_id ? Number(body.quotation_id) : null,
       invoice_date: String(body.invoice_date || ""),
+      due_date: String(body.due_date || ""),
       solution_subtitle: String(
         body.solution_subtitle || "Nexsolia — Security Solution"
       ),
@@ -40,8 +43,15 @@ export async function POST(request: NextRequest) {
       client_email: String(body.client_email || "").trim(),
       client_address: String(body.client_address || "").trim(),
       items: Array.isArray(body.items) ? body.items : [],
+      discount_type: body.discount_type === "percent" ? "percent" : "flat",
       discount: Number(body.discount || 0),
       vat_percent: Number(body.vat_percent || 0),
+      amount_paid: Number(body.amount_paid || 0),
+      payments: Array.isArray(body.payments) ? body.payments : [],
+      stock_deducted: Boolean(body.stock_deducted),
+      policy_template_id: body.policy_template_id
+        ? Number(body.policy_template_id)
+        : null,
       warranty_summary: Array.isArray(body.warranty_summary)
         ? body.warranty_summary
         : [],

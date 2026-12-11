@@ -1,19 +1,17 @@
 import React, { Suspense } from "react";
 import { listInvoices } from "@/lib/invoices";
-import InvoicesClient from "./InvoicesClient";
+import InvoicesListClient from "./InvoicesListClient";
 
 async function InvoicesLoader() {
   const invoices = await listInvoices();
-  return <InvoicesClient initialInvoices={invoices} />;
+  return <InvoicesListClient initialInvoices={invoices} />;
 }
 
 export default function AdminInvoicesPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-slate-400 text-sm">
-          Loading Invoice &amp; Warranty Studio...
-        </div>
+        <div className="p-8 text-sm text-slate-400">Loading invoices register...</div>
       }
     >
       <InvoicesLoader />

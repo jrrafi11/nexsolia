@@ -13,8 +13,13 @@ import {
   Clock,
   Check,
   TrendingUp,
+  Target,
+  FileCheck2,
+  FileText,
+  Wallet,
 } from "lucide-react";
 import { getAdminStats, getDbStatus } from "@/lib/db";
+import { getErpDashboardStats } from "@/lib/erp";
 
 function getImageUrl(img: any): string {
   if (!img) return "";
@@ -46,8 +51,11 @@ function DashboardSkeleton() {
 }
 
 async function DashboardContent() {
-  const stats = await getAdminStats();
-  const dbStatus = await getDbStatus();
+  const [stats, dbStatus, erpStats] = await Promise.all([
+    getAdminStats(),
+    getDbStatus(),
+    getErpDashboardStats(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -168,6 +176,112 @@ async function DashboardContent() {
           <div className="mt-2 text-xs text-slate-400">
             <span>Items with ≤ 5 units in stock</span>
           </div>
+        </div>
+      </div>
+
+      {/* ERP CRM, Quotations & Invoice Receivables Strip */}
+      <div className="rounded-2xl bg-[#0a192f] border border-slate-800/80 p-5 shadow-lg space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white">
+              Nexsolia ERP Operations Pipeline
+            </h2>
+            <p className="text-xs text-slate-400">
+              CRM leads, active proposals, corporate billing, and receivables ({erpStats.totalClients} clients · {erpStats.totalServices} active services)
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Link
+              href="/admin/customers"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+            >
+              Client Directory
+            </Link>
+            <Link
+              href="/admin/services"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+            >
+              Services Catalog
+            </Link>
+            <Link
+              href="/admin/policies"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+            >
+              Warranty Policies
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Link
+            href="/admin/leads"
+            className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-emerald-500/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span className="uppercase tracking-wider font-semibold">Open Leads</span>
+              <Target className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div className="text-xl font-extrabold text-white mt-1.5">
+              {erpStats.openLeadsCount} active{" "}
+              <span className="text-xs font-normal text-slate-400">
+                ({erpStats.wonLeadsCount} won)
+              </span>
+            </div>
+            <div className="text-xs text-emerald-400 mt-1">
+              Est. Pipeline: ৳{erpStats.pipelineValue.toLocaleString()}
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/quotations"
+            className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-cyan-500/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span className="uppercase tracking-wider font-semibold">Active Quotations</span>
+              <FileCheck2 className="w-4 h-4 text-cyan-400" />
+            </div>
+            <div className="text-xl font-extrabold text-white mt-1.5">
+              {erpStats.activeQuotationsCount}{" "}
+              <span className="text-xs font-normal text-slate-400">
+                / {erpStats.totalQuotations} total
+              </span>
+            </div>
+            <div className="text-xs text-cyan-300 mt-1">
+              Open Value: ৳{erpStats.quotesValue.toLocaleString()}
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/invoices"
+            className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-blue-500/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span className="uppercase tracking-wider font-semibold">ERP Billed ({erpStats.totalInvoices})</span>
+              <FileText className="w-4 h-4 text-[#02A5F2]" />
+            </div>
+            <div className="text-xl font-extrabold text-white mt-1.5">
+              ৳{erpStats.totalInvoiced.toLocaleString()}
+            </div>
+            <div className="text-xs text-emerald-400 mt-1">
+              Collected: ৳{erpStats.totalCollected.toLocaleString()}
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/invoices"
+            className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-amber-500/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span className="uppercase tracking-wider font-semibold">Receivables Due</span>
+              <Wallet className="w-4 h-4 text-amber-400" />
+            </div>
+            <div className="text-xl font-extrabold text-amber-400 mt-1.5">
+              ৳{erpStats.totalDue.toLocaleString()}
+            </div>
+            <div className="text-xs text-slate-400 mt-1">
+              Open invoice balance to collect
+            </div>
+          </Link>
         </div>
       </div>
 
@@ -345,7 +459,21 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/quotations/new"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition-all"
+          >
+            <FileCheck2 className="w-4 h-4" />
+            <span>New Quotation</span>
+          </Link>
+          <Link
+            href="/admin/invoices/new"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 transition-all"
+          >
+            <FileText className="w-4 h-4" />
+            <span>New Invoice</span>
+          </Link>
           <Link
             href="/admin/products/new"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[#0067E0] hover:bg-[#014898] text-white shadow-lg shadow-[#0067E0]/25 transition-all"
