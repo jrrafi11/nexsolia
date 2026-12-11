@@ -93,6 +93,7 @@ export default function LeadsClient({
   const [activeLead, setActiveLead] = useState<LeadRecord | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [activityNote, setActivityNote] = useState("");
   const [activityType, setActivityType] =
@@ -117,19 +118,31 @@ export default function LeadsClient({
     setTimeout(() => setToast(null), 3000);
   };
 
-  const filteredLeads = useMemo(() => {
-    return leads.filter((l) => {
-      if (stageFilter !== "all" && l.stage !== stageFilter) return false;
-      if (!search.trim()) return true;
-      const q = search.toLowerCase();
-      return (
+  const searchMatchedLeads = useMemo(() => {
+    if (!search.trim()) return leads;
+    const q = search.toLowerCase();
+    return leads.filter(
+      (l) =>
         l.name.toLowerCase().includes(q) ||
         l.lead_code.toLowerCase().includes(q) ||
         l.mobile.toLowerCase().includes(q) ||
         l.organization.toLowerCase().includes(q)
-      );
-    });
-  }, [leads, search, stageFilter]);
+    );
+  }, [leads, search]);
+
+  const stageCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: searchMatchedLeads.length };
+    for (const s of STAGES) counts[s.key] = 0;
+    for (const l of searchMatchedLeads) {
+      counts[l.stage] = (counts[l.stage] || 0) + 1;
+    }
+    return counts;
+  }, [searchMatchedLeads]);
+
+  const filteredLeads = useMemo(() => {
+    if (stageFilter === "all") return searchMatchedLeads;
+    return searchMatchedLeads.filter((l) => l.stage === stageFilter);
+  }, [searchMatchedLeads, stageFilter]);
 
   const kpis = useMemo(() => {
     const newCount = leads.filter((l) => l.stage === "new").length;
@@ -187,6 +200,7 @@ export default function LeadsClient({
     successMsg?: string
   ) => {
     setSaving(true);
+    setUpdatingId(id);
     try {
       const res = await fetch(`/api/admin/leads/${id}`, {
         method: "PUT",
@@ -202,6 +216,7 @@ export default function LeadsClient({
       }
     } finally {
       setSaving(false);
+      setUpdatingId((prev) => (prev === id ? null : prev));
     }
   };
 
@@ -262,7 +277,7 @@ export default function LeadsClient({
                 }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              Pipeline
+              Cards
             </button>
             <button
               type="button"
@@ -328,126 +343,186 @@ export default function LeadsClient({
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="rounded-2xl bg-[#0a192f] border border-slate-800 p-3.5 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
+      {/* Search + Stage Filter Tabs */}
+      <div className="rounded-2xl bg-[#0a192f] border border-slate-800 p-3.5 space-y-3">
+        <div className="relative w-full max-w-md">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search lead code, name, company or phone..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-[#02A5F2]"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-[#02A5F2]"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setStageFilter("all")}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${stageFilter === "all"
-              ? "bg-[#0067E0]/20 text-[#58C4FF] border-[#02A5F2]/40"
-              : "bg-slate-900 text-slate-400 border-slate-800"
-              }`}
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              stageFilter === "all"
+                ? "bg-[#0067E0]/20 text-[#58C4FF] border-[#02A5F2]/40"
+                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+            }`}
           >
-            All Stages
+            <span>All Leads</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-slate-950/70 text-[10px] font-mono">
+              {stageCounts.all ?? 0}
+            </span>
           </button>
           {STAGES.map((st) => (
             <button
               key={st.key}
               type="button"
               onClick={() => setStageFilter(st.key)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${stageFilter === st.key
-                ? st.pill
-                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                }`}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                stageFilter === st.key
+                  ? st.pill
+                  : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+              }`}
             >
-              {st.label}
+              <span>{st.label}</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-slate-950/70 text-[10px] font-mono">
+                {stageCounts[st.key] ?? 0}
+              </span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* KANBAN PIPELINE VIEW */}
+      {/* CLEAN LEAD CARDS GRID */}
       {view === "kanban" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-4 items-start">
-          {STAGES.filter(
-            (s) => stageFilter === "all" || s.key === stageFilter
-          ).map((col) => {
-            const colLeads = filteredLeads.filter((l) => l.stage === col.key);
-            return (
-              <div
-                key={col.key}
-                className={`w-full rounded-2xl bg-[#0a192f] border border-slate-800 border-t-4 ${col.color} overflow-hidden shadow-lg`}
+        filteredLeads.length === 0 ? (
+          <div className="rounded-2xl bg-[#0a192f] border border-slate-800 p-10 text-center space-y-3">
+            <p className="text-sm text-slate-400">
+              No leads match your current filter.
+            </p>
+            {stageFilter !== "all" ? (
+              <button
+                type="button"
+                onClick={() => setStageFilter("all")}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0067E0] hover:bg-[#0284C7] text-white cursor-pointer"
               >
-                <div className="px-3.5 py-2.5 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-white">
-                    {col.label}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
-                    {colLeads.length}
-                  </span>
-                </div>
-                <div className="p-2.5 space-y-2.5 max-h-[65vh] overflow-y-auto">
-                  {colLeads.length === 0 ? (
-                    <div className="py-8 text-center text-[11px] text-slate-600">
-                      Empty stage
-                    </div>
-                  ) : (
-                    colLeads.map((l) => (
-                      <div
-                        key={l.id}
-                        onClick={() => setActiveLead(l)}
-                        className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-[#02A5F2]/50 transition cursor-pointer space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[10px] font-bold text-[#58C4FF]">
-                            {l.lead_code}
-                          </span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                            {l.source.replace("_", " ")}
-                          </span>
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-white">
-                            {l.name}
-                          </div>
-                          {l.organization && (
-                            <div className="text-[11px] text-slate-400 truncate">
-                              {l.organization}
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-300 flex items-center gap-1.5">
-                          <Phone className="w-3 h-3 text-emerald-400" />
-                          {l.mobile}
-                        </div>
-                        {l.estimated_budget > 0 && (
-                          <div className="text-xs font-mono font-extrabold text-amber-300">
-                            Est. ৳{" "}
-                            {Math.round(l.estimated_budget).toLocaleString("en-US")}
-                          </div>
-                        )}
-                        <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                          <Link
-                            href={`/admin/quotations/new?leadId=${l.id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#58C4FF] hover:underline"
-                          >
-                            <FileSpreadsheet className="w-3 h-3" />
-                            + Quotation
-                          </Link>
-                          <span className="text-[10px] text-slate-500">
-                            Details →
-                          </span>
-                        </div>
+                Show All Leads
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#0067E0] hover:bg-[#0284C7] text-white cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add New Lead
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pb-4">
+            {filteredLeads.map((l) => {
+              const meta = stageMeta(l.stage);
+              return (
+                <div
+                  key={l.id}
+                  onClick={() => setActiveLead(l)}
+                  className={`rounded-2xl bg-[#0a192f] border border-slate-800 border-t-4 ${meta.color} p-4 shadow-lg hover:border-[#02A5F2]/50 transition flex flex-col justify-between gap-3.5 cursor-pointer`}
+                >
+                  <div className="space-y-2.5">
+                    {/* Top row: Lead code + source badge | Inline stage switcher */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[11px] font-bold text-[#58C4FF] shrink-0">
+                          {l.lead_code}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 truncate">
+                          {l.source.replace("_", " ")}
+                        </span>
                       </div>
-                    ))
-                  )}
+
+                      <select
+                        aria-label={`Stage for ${l.name}`}
+                        value={l.stage}
+                        disabled={updatingId === l.id}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          handleUpdateLead(
+                            l.id,
+                            { stage: e.target.value as LeadStage },
+                            `Stage updated to ${stageMeta(e.target.value as LeadStage).label}`
+                          );
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer focus:outline-none disabled:opacity-60 ${meta.pill}`}
+                      >
+                        {STAGES.map((st) => (
+                          <option
+                            key={st.key}
+                            value={st.key}
+                            className="bg-slate-950 text-white"
+                          >
+                            {st.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Client info */}
+                    <div>
+                      <div className="text-sm font-extrabold text-white">
+                        {l.name}
+                      </div>
+                      {l.organization && (
+                        <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
+                          <Building2 className="w-3.5 h-3.5 text-[#02A5F2] shrink-0" />
+                          <span className="truncate">{l.organization}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Contact / Follow-up / Budget */}
+                    <div className="space-y-1">
+                      <div className="text-xs text-slate-300 flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>{l.mobile}</span>
+                      </div>
+                      {l.next_followup_at && (
+                        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                          <Calendar className="w-3 h-3 text-amber-400 shrink-0" />
+                          <span>Follow-up: {l.next_followup_at}</span>
+                        </div>
+                      )}
+                      {l.estimated_budget > 0 && (
+                        <div className="text-xs font-mono font-extrabold text-amber-300 pt-0.5">
+                          Est. ৳{" "}
+                          {Math.round(l.estimated_budget).toLocaleString("en-US")}
+                        </div>
+                      )}
+                      {l.notes && (
+                        <p className="text-[11px] text-slate-400 line-clamp-1 pt-0.5">
+                          {l.notes}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                    <Link
+                      href={`/admin/quotations/new?leadId=${l.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#58C4FF] hover:underline"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      + Create Quotation
+                    </Link>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      Details →
+                    </span>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )
       ) : (
         /* TABLE VIEW */
         <div className="rounded-2xl bg-[#0a192f] border border-slate-800 overflow-hidden shadow-xl">
@@ -464,51 +539,83 @@ export default function LeadsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80">
-                {filteredLeads.map((l) => (
-                  <tr
-                    key={l.id}
-                    onClick={() => setActiveLead(l)}
-                    className="hover:bg-slate-900/40 cursor-pointer"
-                  >
-                    <td className="py-3 px-4 font-mono font-bold text-[#58C4FF]">
-                      {l.lead_code}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-white">{l.name}</div>
-                      <div className="text-slate-400">
-                        {l.mobile}
-                        {l.organization ? ` · ${l.organization}` : ""}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-300">
-                      {l.source.replace("_", " ")}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${stageMeta(l.stage).pill
-                          }`}
-                      >
-                        {stageMeta(l.stage).label}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-white">
-                      {l.estimated_budget > 0
-                        ? `৳ ${l.estimated_budget.toLocaleString("en-US")}`
-                        : "—"}
-                    </td>
+                {filteredLeads.length === 0 ? (
+                  <tr>
                     <td
-                      className="py-3 px-4 text-right"
-                      onClick={(e) => e.stopPropagation()}
+                      colSpan={6}
+                      className="py-10 px-4 text-center text-slate-400"
                     >
-                      <Link
-                        href={`/admin/quotations/new?leadId=${l.id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0067E0]/20 text-[#58C4FF] font-bold border border-[#02A5F2]/30"
-                      >
-                        Create Quotation
-                      </Link>
+                      No leads match your current filter.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredLeads.map((l) => (
+                    <tr
+                      key={l.id}
+                      onClick={() => setActiveLead(l)}
+                      className="hover:bg-slate-900/40 cursor-pointer"
+                    >
+                      <td className="py-3 px-4 font-mono font-bold text-[#58C4FF]">
+                        {l.lead_code}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-white">{l.name}</div>
+                        <div className="text-slate-400">
+                          {l.mobile}
+                          {l.organization ? ` · ${l.organization}` : ""}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-300">
+                        {l.source.replace("_", " ")}
+                      </td>
+                      <td
+                        className="py-3 px-4"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <select
+                          aria-label={`Stage for ${l.name}`}
+                          value={l.stage}
+                          disabled={updatingId === l.id}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            handleUpdateLead(
+                              l.id,
+                              { stage: e.target.value as LeadStage },
+                              `Stage updated to ${stageMeta(e.target.value as LeadStage).label}`
+                            );
+                          }}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer focus:outline-none disabled:opacity-60 ${stageMeta(l.stage).pill}`}
+                        >
+                          {STAGES.map((st) => (
+                            <option
+                              key={st.key}
+                              value={st.key}
+                              className="bg-slate-950 text-white"
+                            >
+                              {st.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-white">
+                        {l.estimated_budget > 0
+                          ? `৳ ${l.estimated_budget.toLocaleString("en-US")}`
+                          : "—"}
+                      </td>
+                      <td
+                        className="py-3 px-4 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Link
+                          href={`/admin/quotations/new?leadId=${l.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0067E0]/20 text-[#58C4FF] font-bold border border-[#02A5F2]/30"
+                        >
+                          Create Quotation
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
